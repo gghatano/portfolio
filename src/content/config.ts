@@ -99,6 +99,22 @@ const affiliations = defineCollection({
   }),
 });
 
+// 受賞・表彰。コンテストの入賞なども含む。一次情報（プレスリリースや主催者発表）を links に置く。
+const awards = defineCollection({
+  type: 'data',
+  schema: z.object({
+    /** 表彰日（結果発表日）。YYYY-MM-DD */
+    date: isoDate,
+    /** 賞・順位（例: 総合第2位） */
+    title: z.string().min(1),
+    /** 大会・賞の名称（例: PWS Cup 2026） */
+    event: z.string().min(1),
+    organizer: z.string().optional(),
+    summary: z.string().optional(),
+    links: z.array(linkSchema).default([]),
+  }),
+});
+
 // 作成物（リポジトリ）。公開ページが生きているものだけを 1 件 1 ファイルで持ち、
 // /works/ にカードとして並べる。API 由来のフィールド（language / updated / stars）は
 // `pnpm sync:works` で洗い替えるので、手で書き換えても次回同期で上書きされる。
@@ -178,6 +194,7 @@ export const collections = {
   talks,
   publications,
   affiliations,
+  awards,
   works,
   'privacy-daily': privacyDaily,
 };

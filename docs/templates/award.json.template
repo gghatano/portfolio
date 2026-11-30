@@ -1,0 +1,8 @@
+{
+  "date": "YYYY-MM-DD",
+  "title": "総合第N位",
+  "event": "大会・賞の名称",
+  "organizer": "主催（任意）",
+  "summary": "何を競い、どう評価され、どの立場で参加したか（任意）",
+  "links": [{ "label": "プレスリリース", "url": "https://..." }]
+}

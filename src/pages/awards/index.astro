@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import EntryRow from '~/components/lists/EntryRow.astro';
+import ExternalLink from '~/components/lists/ExternalLink.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { formatDate } from '~/lib/format';
+
+const items = (await getCollection('awards')).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date),
+);
+---
+
+<BaseLayout title="受賞" description="コンテストの入賞や表彰の一覧。" path="/awards/">
+  <SectionHeader eyebrow="Awards" title="受賞" lead="コンテストの入賞や表彰の記録です。" />
+
+  {items.length === 0 ? (
+    <p class="empty">受賞情報はまだありません。</p>
+  ) : (
+    <ul class="rows">
+      {items.map((a) => (
+        <li>
+          <EntryRow date={formatDate(a.data.date)} dateTime={a.data.date}>
+            <h2 class="row-title">{a.data.event} {a.data.title}</h2>
+            {a.data.organizer && <p class="meta-line">{a.data.organizer}</p>}
+            {a.data.summary && <p class="summary">{a.data.summary}</p>}
+            {a.data.links.length > 0 && (
+              <p class="links">
+                {a.data.links.map((l) => <ExternalLink href={l.url} label={l.label} />)}
+              </p>
+            )}
+          </EntryRow>
+        </li>
+      ))}
+    </ul>
+  )}
+</BaseLayout>
+
+<style>
+  ul.rows { list-style: none; }
+  .row-title { font-size: 1.1rem; font-weight: 600; }
+  .meta-line { color: var(--c-text-muted); margin-top: var(--space-1); font-size: 0.92rem; }
+  .summary { margin-top: var(--space-3); }
+  .links {
+    margin-top: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    font-size: 0.92rem;
+  }
+  .empty { color: var(--c-text-muted); }
+</style>
