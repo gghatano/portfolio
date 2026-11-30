@@ -1,0 +1,78 @@
+name: Publish privacy daily
+
+# 定期実行の Claude がプライバシー日報を作業ブランチ（claude/**）に push すると、
+# その差分を main に取り込む。人の確認を挟まない代わりに、次の 2 つを満たすときだけ取り込む。
+#   1. main からの変更が src/content/privacy-daily/ 配下に限られる（他のファイルには触らせない）
+#   2. lint・型検査・ビルドが通る（スキーマ違反＝出典なしなどはここで落ちる）
+# 取り込んだら作業ブランチを消す。本番は main への push を Cloudflare が検知してデプロイする。
+# 編集方針: docs/privacy-daily/editorial-policy.md
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: privacy-daily-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check changed paths
+        id: scope
+        run: |
+          git fetch origin main
+          base=$(git merge-base origin/main HEAD)
+          changed=$(git diff --name-only "$base" HEAD)
+          echo "$changed"
+          if [ -z "$changed" ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if echo "$changed" | grep -qv '^src/content/privacy-daily/'; then
+            echo "privacy-daily 以外の変更を含むため取り込まない。"
+            echo "eligible=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm
+        if: steps.scope.outputs.eligible == 'true'
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        if: steps.scope.outputs.eligible == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Build on top of main
+        if: steps.scope.outputs.eligible == 'true'
+        run: |
+          git checkout -B publish origin/main
+          git checkout "$GITHUB_SHA" -- src/content/privacy-daily
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm exec astro check
+          pnpm build
+
+      - name: Commit to main
+        if: steps.scope.outputs.eligible == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/content/privacy-daily
+          if git diff --cached --quiet; then
+            echo "main と差分なし。"
+          else
+            git commit -m "privacy-daily: ${GITHUB_REF_NAME} から取り込み"
+            git push origin publish:main
+          fi
+          git push origin --delete "$GITHUB_REF_NAME"

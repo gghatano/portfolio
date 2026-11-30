@@ -1,0 +1,36 @@
+name: プライバシー日報の訂正
+description: プライバシー日報の誤り（事実・日付・出典・企業名など）を報告する
+title: "[privacy-daily] "
+labels: ["privacy-daily", "correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        プライバシー日報は自動生成のため、誤りを含むことがあります。報告ありがとうございます。
+        記事は書き換えず、訂正履歴に追記します。重大な誤り（企業名の取り違えなど）は該当項目を取り下げます。
+
+  - type: input
+    id: article
+    attributes:
+      label: 記事の URL
+    validations:
+      required: true
+
+  - type: input
+    id: item
+    attributes:
+      label: 該当する項目の見出し
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 誤りの内容と、正しい情報
+    validations:
+      required: true
+
+  - type: input
+    id: evidence
+    attributes:
+      label: 根拠となる一次情報の URL（任意）

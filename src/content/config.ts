@@ -132,6 +132,46 @@ const works = defineCollection({
   }),
 });
 
+// プライバシー日報。1 日 1 ファイル（`YYYY-MM-DD.md`）。定期実行の Claude が生成し、
+// 人の確認なしで公開される。誤りを公開させないための制約はできるだけここで型として強制する
+// （出典 URL の必須化など）。スキーマ違反はビルドを落とし、公開ワークフローが止まる。
+// 編集方針は docs/privacy-daily/editorial-policy.md。
+const privacyDailyCategory = z.enum(['practice', 'rule', 'incident']);
+const privacyDailyRegion = z.enum(['jp', 'eu', 'uk', 'us', 'global', 'other']);
+/** 読者（プライバシーワークショップ）の 3 つの観点。技術・法・社会実装 */
+const privacyDailyLens = z.enum(['tech', 'law', 'society']);
+
+const privacyDailyItem = z.object({
+  category: privacyDailyCategory,
+  title: z.string().min(1),
+  region: privacyDailyRegion,
+  /** 事実の要約。引用ではなく自分の言葉で 2〜4 文 */
+  summary: z.string().min(1),
+  /** 研究との接点。どの技術・論点に当たるかを 1 文 */
+  research_note: z.string().min(1),
+  /** research_note がどの観点の話か。複数可 */
+  lenses: z.array(privacyDailyLens).min(1),
+  /** 一次情報を先頭に置く。最低 1 件 */
+  sources: z.array(linkSchema).min(1),
+  /** `official`: 当事者・当局の公式発表あり。`press`: 報道のみ（incident では企業名を伏せる） */
+  basis: z.enum(['official', 'press']),
+  /** 重大な誤りで取り下げた項目。本文は出さず、取り下げた旨だけ表示する */
+  withdrawn: z.boolean().default(false),
+});
+
+const privacyDaily = defineCollection({
+  type: 'content',
+  schema: z.object({
+    date: isoDate,
+    title: z.string().min(1),
+    /** その日のひとこと（一覧と OG description に使う） */
+    lead: z.string().min(1),
+    items: z.array(privacyDailyItem).default([]),
+    /** 訂正履歴。記事を黙って書き換えず、ここに追記する */
+    corrections: z.array(z.object({ date: isoDate, note: z.string().min(1) })).default([]),
+  }),
+});
+
 export const collections = {
   profile,
   career,
@@ -139,7 +179,12 @@ export const collections = {
   publications,
   affiliations,
   works,
+  'privacy-daily': privacyDaily,
 };
+
+export type PrivacyDailyCategory = z.infer<typeof privacyDailyCategory>;
+export type PrivacyDailyRegion = z.infer<typeof privacyDailyRegion>;
+export type PrivacyDailyLens = z.infer<typeof privacyDailyLens>;
 
 export type TalkType = z.infer<typeof talkType>;
 export type PublicationType = z.infer<typeof publicationType>;
