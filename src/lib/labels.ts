@@ -1,4 +1,11 @@
-import type { PublicationType, TalkType, WorkCategory } from '~/content/config';
+import type {
+  PrivacyDailyCategory,
+  PrivacyDailyLens,
+  PrivacyDailyRegion,
+  PublicationType,
+  TalkType,
+  WorkCategory,
+} from '~/content/config';
 
 export const talkTypeLabel: Record<TalkType, string> = {
   keynote: '基調講演',
@@ -24,4 +31,25 @@ export const workCategoryLabel: Record<WorkCategory, string> = {
   analysis: '分析・再現実験',
   app: 'ツール・アプリ',
   site: 'サイト・まとめ',
+};
+
+export const privacyDailyCategoryLabel: Record<PrivacyDailyCategory, string> = {
+  practice: '実装・事例',
+  rule: 'ルール・規則',
+  incident: 'インシデント',
+};
+
+export const privacyDailyRegionLabel: Record<PrivacyDailyRegion, string> = {
+  jp: '日本',
+  eu: 'EU',
+  uk: '英国',
+  us: '米国',
+  global: 'グローバル',
+  other: 'その他',
+};
+
+export const privacyDailyLensLabel: Record<PrivacyDailyLens, string> = {
+  tech: '技術',
+  law: '法',
+  society: '社会実装',
 };
