@@ -1,0 +1,376 @@
+---
+import { type CollectionEntry, getCollection } from 'astro:content';
+import ExternalLink from '~/components/lists/ExternalLink.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { formatDate } from '~/lib/format';
+import {
+  privacyDailyCategoryLabel,
+  privacyDailyLensLabel,
+  privacyDailyRegionLabel,
+} from '~/lib/labels';
+import {
+  PRIVACY_DAILY_SUSPENDED,
+  correctionIssueUrl,
+  privacyDailyCategories,
+  privacyDailySlug,
+} from '~/lib/privacy-daily';
+import { url } from '~/lib/url';
+
+export async function getStaticPaths() {
+  const items = await getCollection('privacy-daily');
+  return items.map((item) => ({
+    params: { slug: privacyDailySlug(item) },
+    props: { item },
+  }));
+}
+
+interface Props {
+  item: CollectionEntry<'privacy-daily'>;
+}
+const { item } = Astro.props;
+const { Content } = await item.render();
+const d = item.data;
+const path = `/privacy-daily/${privacyDailySlug(item)}/`;
+const pageUrl = new URL(url(path), Astro.site).toString();
+
+// 目次。区分ごとに、取り下げていない項目の見出しを並べる
+const itemId = (target: (typeof d.items)[number]): string => `item-${d.items.indexOf(target) + 1}`;
+const toc = privacyDailyCategories.map((c) => ({
+  category: c,
+  entries: d.items
+    .filter((i) => i.category === c && !i.withdrawn)
+    .map((i) => ({ item: i, id: itemId(i) })),
+}));
+
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: d.title,
+  datePublished: d.date,
+  dateModified: d.corrections.at(-1)?.date ?? d.date,
+  inLanguage: 'ja',
+  url: pageUrl,
+};
+---
+
+<BaseLayout title={d.title} description={d.lead} path={path} ogType="article">
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />
+
+  <nav class="crumb" aria-label="パンくず">
+    <a href={url('/')}>ホーム</a> / <a href={url('/privacy-daily/')}>プライバシー日報</a> /
+    <span aria-current="page">{formatDate(d.date)}</span>
+  </nav>
+
+  <div class="toc-rail">
+  <nav class="toc" aria-label="目次">
+    <details data-toc>
+      <summary>目次</summary>
+      <ol class="toc-list">
+        {toc.map(({ category, entries }) => (
+          <li>
+            <a href={`#cat-${category}`} class="toc-cat">
+              {privacyDailyCategoryLabel[category]}
+              <span class="toc-count">{entries.length}</span>
+            </a>
+            {entries.length > 0 && (
+              <ol>
+                {entries.map(({ item: i, id }) => (
+                  <li><a href={`#${id}`}>{i.title}</a></li>
+                ))}
+              </ol>
+            )}
+          </li>
+        ))}
+        {d.corrections.length > 0 && (
+          <li><a href="#corrections" class="toc-cat">訂正履歴</a></li>
+        )}
+      </ol>
+    </details>
+  </nav>
+  </div>
+
+  <article class="detail">
+    <header class="head">
+      <p class="date"><time datetime={d.date}>{formatDate(d.date)}</time></p>
+      <h1>{d.title}</h1>
+      <p class="lead">{d.lead}</p>
+      <p class="notice">
+        Claude が一次情報をもとに自動で生成し、人の確認を経ずに公開しています。判断に使う前に、必ず出典を確認してください。
+      </p>
+      {PRIVACY_DAILY_SUSPENDED && <p class="suspended" role="status">現在休刊中です。</p>}
+    </header>
+
+    {privacyDailyCategories.map((c) => {
+      const entries = d.items.filter((i) => i.category === c);
+      return (
+        <section class="category" aria-labelledby={`cat-${c}`}>
+          <h2 id={`cat-${c}`}>{privacyDailyCategoryLabel[c]}</h2>
+          {entries.length === 0 ? (
+            <p class="none">特筆なし</p>
+          ) : (
+            <ol class="items">
+              {entries.map((i) =>
+                i.withdrawn ? (
+                  <li class="item withdrawn" id={itemId(i)}>
+                    <p>この項目は誤りがあったため取り下げました（訂正履歴を参照）。</p>
+                  </li>
+                ) : (
+                  <li class="item" id={itemId(i)}>
+                    <h3>{i.title}</h3>
+                    <p class="tags">
+                      <span>{privacyDailyRegionLabel[i.region]}</span>
+                      {i.basis === 'press' && <span class="press">報道ベース</span>}
+                    </p>
+                    <p class="summary">{i.summary}</p>
+                    <p class="note">
+                      <span class="note-label">研究との接点</span>
+                      {i.lenses.map((l) => (
+                        <span class="lens">{privacyDailyLensLabel[l]}</span>
+                      ))}
+                      <span class="note-body">{i.research_note}</span>
+                    </p>
+                    <ul class="sources" aria-label="出典">
+                      {i.sources.map((s) => (
+                        <li>
+                          <ExternalLink href={s.url} label={s.label} />
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ),
+              )}
+            </ol>
+          )}
+        </section>
+      );
+    })}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {d.corrections.length > 0 && (
+      <section class="corrections" aria-labelledby="corrections">
+        <h2 id="corrections">訂正履歴</h2>
+        <ul>
+          {d.corrections.map((c) => (
+            <li>
+              <time datetime={c.date}>{formatDate(c.date)}</time> {c.note}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <footer class="foot">
+      <p>
+        誤りを見つけたら
+        <ExternalLink href={correctionIssueUrl(d.date, pageUrl)} label="GitHub Issue で報告" />
+        してください。記事は書き換えず、訂正履歴として追記します。
+      </p>
+      <p><a href={url('/privacy-daily/rss.xml')}>RSS で購読する</a></p>
+    </footer>
+  </article>
+</BaseLayout>
+
+<script>
+  // 広い画面では目次を開いたまま常に表示し、狭い画面ではボタンに畳む。
+  // 狭い画面では、項目を選んだら目次を閉じて本文を見せる。
+  const toc = document.querySelector<HTMLDetailsElement>('[data-toc]');
+  if (toc) {
+    const wide = window.matchMedia('(min-width: 1160px)');
+    const sync = (): void => {
+      toc.open = wide.matches;
+    };
+    sync();
+    wide.addEventListener('change', sync);
+    toc.addEventListener('click', (e) => {
+      if (!wide.matches && e.target instanceof HTMLAnchorElement) toc.open = false;
+    });
+  }
+</script>
+
+<style>
+  /*
+   * 目次はスクロールに追従して右上に留まる。高さ 0 の sticky なレールに載せるので、
+   * 本文の流れには場所を取らず、ページ先頭ではヘッダの下に収まる。
+   */
+  .toc-rail {
+    position: sticky;
+    top: var(--space-4);
+    z-index: 10;
+    height: 0;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .toc {
+    max-width: min(22rem, calc(100vw - 2 * var(--space-4)));
+    font-size: 0.85rem;
+  }
+  .toc details {
+    background: var(--c-bg-elev);
+    border: 1px solid var(--c-rule);
+    border-radius: 8px;
+  }
+  .toc summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--space-4);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .toc-list {
+    list-style: none;
+    max-height: calc(100vh - 8rem);
+    overflow-y: auto;
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .toc-list > li + li { margin-top: var(--space-3); }
+  .toc-list ol {
+    list-style: none;
+    margin-top: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-left: 1px solid var(--c-rule);
+  }
+  .toc-list ol li + li { margin-top: var(--space-1); }
+  .toc a {
+    color: var(--c-text-muted);
+    text-decoration: none;
+    display: block;
+    line-height: 1.45;
+  }
+  .toc a:hover { color: var(--c-text); }
+  .toc-cat {
+    font-weight: 600;
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+  .toc-count {
+    font-weight: 400;
+    font-size: 0.75rem;
+  }
+  /* 広い画面では本文の右側の余白に置く。見出しボタンは不要なので隠す */
+  @media (min-width: 1160px) {
+    .toc {
+      width: 18rem;
+    }
+    .toc summary { display: none; }
+    .toc-list { padding-top: var(--space-4); }
+  }
+  /* 固定ヘッダはないが、目次から飛んだ先の見出しが画面端に張り付かないようにする */
+  .category,
+  .item,
+  .corrections { scroll-margin-top: var(--space-5); }
+
+  .crumb {
+    color: var(--c-text-muted);
+    font-size: 0.85rem;
+    margin-bottom: var(--space-5);
+  }
+  .crumb a {
+    color: var(--c-text-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .crumb a:hover { border-bottom-color: var(--c-rule-strong); color: var(--c-text); }
+
+  .detail { max-width: var(--measure-prose); }
+  .head { padding-block: var(--space-3) var(--space-5); border-bottom: 1px solid var(--c-rule); }
+  .date { color: var(--c-text-muted); font-size: 0.85rem; margin-bottom: var(--space-2); }
+  h1 {
+    font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.2rem);
+    line-height: 1.3;
+  }
+  .lead { margin-top: var(--space-3); }
+  .notice {
+    margin-top: var(--space-4);
+    color: var(--c-text-muted);
+    font-size: 0.85rem;
+    border-left: 2px solid var(--c-rule-strong);
+    padding-inline-start: var(--space-3);
+  }
+  .suspended { margin-top: var(--space-3); font-weight: 600; }
+
+  .category { padding-block: var(--space-6) var(--space-2); }
+  .category h2 {
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--c-text-muted);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .category h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--c-rule);
+  }
+  .none { color: var(--c-text-muted); }
+  .items { list-style: none; }
+  .item { padding-block: var(--space-4); border-bottom: 1px dashed var(--c-rule); }
+  .item:last-child { border-bottom: none; }
+  .item h3 { font-size: 1.05rem; font-weight: 600; line-height: 1.45; }
+  .withdrawn { color: var(--c-text-muted); font-style: italic; }
+  .tags {
+    margin-top: var(--space-1);
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: var(--c-text-muted);
+  }
+  .tags span,
+  .lens {
+    border: 1px solid var(--c-rule);
+    border-radius: 999px;
+    padding: 0 0.55rem;
+    font-size: 0.72rem;
+  }
+  .press { font-weight: 600; }
+  .summary { margin-top: var(--space-3); }
+  .note {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border-left: 2px solid var(--c-accent);
+    font-size: 0.93rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .note-label { font-weight: 600; font-size: 0.8rem; }
+  .lens { color: var(--c-text-muted); }
+  .note-body { flex-basis: 100%; }
+  .sources {
+    list-style: none;
+    margin-top: var(--space-3);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: 0.88rem;
+  }
+  /* 出典ラベルは長いので、ExternalLink の nowrap を打ち消して折り返す */
+  .sources :global(.ext) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .prose:not(:empty) { padding-block: var(--space-5); }
+  .corrections { padding-block: var(--space-5); border-top: 1px solid var(--c-rule); }
+  .corrections h2 { font-size: 1rem; margin-bottom: var(--space-3); }
+  .corrections ul { list-style: none; }
+  .corrections time { color: var(--c-text-muted); margin-inline-end: var(--space-2); }
+  .foot {
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--c-rule);
+    color: var(--c-text-muted);
+    font-size: 0.88rem;
+    display: grid;
+    gap: var(--space-2);
+  }
+</style>

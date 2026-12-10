@@ -14,7 +14,7 @@ export default defineConfig({
   },
   integrations: [sitemap()],
   markdown: {
-    // ライト/ダーク両対応。ダーク側の色は blog 詳細ページの CSS で --shiki-dark に切り替える。
+    // ライト/ダーク両対応。色の切替は src/styles/typography.css で行う。
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark' },
       defaultColor: false,

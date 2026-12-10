@@ -1,4 +1,4 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection, reference, z } from 'astro:content';
 
 const yearMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/u, 'period は YYYY-MM 形式');
 const yearMonthOrPresent = z.union([yearMonth, z.literal('present')]);
@@ -24,6 +24,8 @@ const profile = defineCollection({
     bio_md: z.string().min(1),
     avatar: z.string().optional(),
     links: z.array(linkSchema).default([]),
+    /** トップの「作成物のピックアップ」に出す works のエントリ（ファイル名から .json を除いたもの） */
+    pickup: reference('works').optional(),
   }),
 });
 
@@ -97,30 +99,19 @@ const affiliations = defineCollection({
   }),
 });
 
-// プロダクト / 開発したもの。トップページに 4 列グリッドで全件表示する想定。
-// 各セルはアイコン + 名前のみで、詳細は /products/<slug>/ で展開する。
-const products = defineCollection({
+// 受賞・表彰。コンテストの入賞なども含む。一次情報（プレスリリースや主催者発表）を links に置く。
+const awards = defineCollection({
   type: 'data',
   schema: z.object({
-    name: z.string().min(1),
-    tagline: z.string().min(1),
-    period_start: yearMonth.optional(),
-    period_end: yearMonthOrPresent.optional(),
-    role: z.string().optional(),
-    tech: z.array(z.string()).optional(),
-    links: z.array(linkSchema).optional(),
-    priority: z.number().int().optional(),
-    /**
-     * グリッドのアイコンに使う識別子。
-     * - ピクトグラム名 (`site` / `review` / `type` / `billing` / `speed` / `translate` / `book` / `oss`) → SVG として描画
-     * - それ以外の 1〜4 文字 → 文字としてフレーム内に描画
-     * - 省略時は name の先頭文字を文字として描画
-     */
-    icon: z.string().min(1).max(16).optional(),
-    /** 詳細ページに表示する追加の説明（任意、Markdown 段落区切り） */
-    description_md: z.string().optional(),
-    /** プロダクトの主要 URL（任意 / links とは別。サイト URL や代表リンクに使う） */
-    url: z.string().url().optional(),
+    /** 表彰日（結果発表日）。YYYY-MM-DD */
+    date: isoDate,
+    /** 賞・順位（例: 総合第2位） */
+    title: z.string().min(1),
+    /** 大会・賞の名称（例: PWS Cup 2026） */
+    event: z.string().min(1),
+    organizer: z.string().optional(),
+    summary: z.string().optional(),
+    links: z.array(linkSchema).default([]),
   }),
 });
 
@@ -147,7 +138,7 @@ const works = defineCollection({
     stars: z.number().int().nonnegative().default(0),
     /**
      * ピックアップ。値を持つものが更新日より先に、昇順で並ぶ。
-     * 省略したものは最終更新の新しい順（`products.priority` と同じ意味で使う）。
+     * 省略したものは最終更新の新しい順。
      */
     priority: z.number().int().optional(),
     /** 公開ページが認証を要求するか。`auth` は Cloudflare Access などで保護されているもの */
@@ -172,16 +163,61 @@ const blog = defineCollection({
   }),
 });
 
+// プライバシー日報。1 日 1 ファイル（`YYYY-MM-DD.md`）。定期実行の Claude が生成し、
+// 人の確認なしで公開される。誤りを公開させないための制約はできるだけここで型として強制する
+// （出典 URL の必須化など）。スキーマ違反はビルドを落とし、公開ワークフローが止まる。
+// 編集方針は docs/privacy-daily/editorial-policy.md。
+const privacyDailyCategory = z.enum(['practice', 'rule', 'incident']);
+const privacyDailyRegion = z.enum(['jp', 'eu', 'uk', 'us', 'global', 'other']);
+/** 読者（プライバシーワークショップ）の 3 つの観点。技術・法・社会実装 */
+const privacyDailyLens = z.enum(['tech', 'law', 'society']);
+
+const privacyDailyItem = z.object({
+  category: privacyDailyCategory,
+  title: z.string().min(1),
+  region: privacyDailyRegion,
+  /** 事実の要約。引用ではなく自分の言葉で 2〜4 文 */
+  summary: z.string().min(1),
+  /** 研究との接点。どの技術・論点に当たるかを 1 文 */
+  research_note: z.string().min(1),
+  /** research_note がどの観点の話か。複数可 */
+  lenses: z.array(privacyDailyLens).min(1),
+  /** 一次情報を先頭に置く。最低 1 件 */
+  sources: z.array(linkSchema).min(1),
+  /** `official`: 当事者・当局の公式発表あり。`press`: 報道のみ（incident では企業名を伏せる） */
+  basis: z.enum(['official', 'press']),
+  /** 重大な誤りで取り下げた項目。本文は出さず、取り下げた旨だけ表示する */
+  withdrawn: z.boolean().default(false),
+});
+
+const privacyDaily = defineCollection({
+  type: 'content',
+  schema: z.object({
+    date: isoDate,
+    title: z.string().min(1),
+    /** その日のひとこと（一覧と OG description に使う） */
+    lead: z.string().min(1),
+    items: z.array(privacyDailyItem).default([]),
+    /** 訂正履歴。記事を黙って書き換えず、ここに追記する */
+    corrections: z.array(z.object({ date: isoDate, note: z.string().min(1) })).default([]),
+  }),
+});
+
 export const collections = {
   profile,
   career,
   talks,
   publications,
   affiliations,
-  products,
+  awards,
   works,
   blog,
+  'privacy-daily': privacyDaily,
 };
+
+export type PrivacyDailyCategory = z.infer<typeof privacyDailyCategory>;
+export type PrivacyDailyRegion = z.infer<typeof privacyDailyRegion>;
+export type PrivacyDailyLens = z.infer<typeof privacyDailyLens>;
 
 export type TalkType = z.infer<typeof talkType>;
 export type PublicationType = z.infer<typeof publicationType>;

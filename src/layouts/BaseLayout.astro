@@ -45,6 +45,7 @@ const fullTitle = title === siteTitleSuffix ? title : `${title} | ${siteTitleSuf
         } catch (_) {}
       })();
     </script>
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">本文へスキップ</a>
