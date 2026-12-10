@@ -69,7 +69,7 @@ video_url: https://example.com/videos/...    # 任意
 本文（abstract）。一覧では非表示、詳細ページの「概要」に表示される。
 ```
 
-`pnpm dev` で `/talks/` に新着が並び、`/talks/2026-conf-name/` が生成される。`type` を増やしたい場合は `src/content/config.ts` の `talkType` enum と `src/lib/labels.ts` の表示ラベルを同時に更新する。
+`pnpm dev` で `/achievements/` の年表に新着が並び、`/talks/2026-conf-name/` が生成される。`type` を増やしたい場合は `src/content/config.ts` の `talkType` enum と `src/lib/labels.ts` の表示ラベルを同時に更新する。
 
 ### 論文 1 件を追加する例
 

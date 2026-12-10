@@ -63,14 +63,18 @@
 ```
 /                       ホーム（ヒーロー + 自己紹介 + 各セクションへの導線）
 /career/                経歴一覧
-/talks/                 発表一覧
+/works/                 作成物
+/achievements/          実績（発表・論文/寄稿・受賞の統合年表。#talks などで種類を絞り込み）
 /talks/[slug]/          発表詳細（必要な場合のみ生成）
-/publications/          論文・寄稿一覧
 /publications/[slug]/   論文詳細（abstract を出すため詳細あり推奨）
-/affiliations/          所属団体・コミュニティ
-/contact/               連絡先（または / の末尾セクションでも可）
+/blog/                  ブログ（記事 + プライバシー日報の最新号）
+/blog/[slug]/           記事
+/privacy-daily/         プライバシー日報（アーカイブ・各号・RSS）
+/contact/               所属・連絡先（所属団体・コミュニティと連絡手段）
 /404                    404 ページ
 ```
+
+2026-12-10 にナビを 6 項目へ整理した（[task-009](tasks/phase-06/task-009-nav-consolidation.md)）。旧一覧 `/talks/` `/publications/` `/awards/` `/affiliations/` は統合先へリダイレクトする。
 
 詳細ページの粒度は「**一覧で十分なものは詳細を作らない**」を原則とする。論文は詳細推奨、発表はスライド/動画 URL があるなら詳細あり、無ければ一覧の行内リンクで十分。
 

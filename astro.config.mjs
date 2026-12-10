@@ -12,6 +12,14 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
+  // 一覧ページの統合（実績・所属/連絡先）で廃止した旧 URL。詳細ページ（/talks/<slug>/ など）は残す。
+  // リダイレクト先には base が自動で付かないので、ここで前置する（GitHub Pages のテスト環境は /portfolio/）。
+  redirects: {
+    '/talks/': `${BASE.replace(/\/$/u, '')}/achievements/#talks`,
+    '/publications/': `${BASE.replace(/\/$/u, '')}/achievements/#publications`,
+    '/awards/': `${BASE.replace(/\/$/u, '')}/achievements/#awards`,
+    '/affiliations/': `${BASE.replace(/\/$/u, '')}/contact/#affiliations`,
+  },
   integrations: [sitemap()],
   markdown: {
     // ライト/ダーク両対応。色の切替は src/styles/typography.css で行う。
