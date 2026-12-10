@@ -1,0 +1,5 @@
+name = "appi2017"
+defaultTargets = ["Appi2017"]
+
+[[lean_lib]]
+name = "Appi2017"
