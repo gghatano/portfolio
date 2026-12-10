@@ -1,60 +1,98 @@
 ---
+import { getCollection } from 'astro:content';
 import EntryRow from '~/components/lists/EntryRow.astro';
 import SectionHeader from '~/components/lists/SectionHeader.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import { type BlogPost, blogSlug, getPublishedPosts } from '~/lib/blog';
-import { formatDate, yearOf } from '~/lib/format';
+import { blogSlug, getPublishedPosts } from '~/lib/blog';
+import { formatDate } from '~/lib/format';
+import { PRIVACY_DAILY_SUSPENDED, privacyDailySlug } from '~/lib/privacy-daily';
 import { url } from '~/lib/url';
 
-const items = await getPublishedPosts();
+const posts = await getPublishedPosts();
 
-const groups = items.reduce<Record<string, BlogPost[]>>((acc, item) => {
-  const y = yearOf(item.data.date);
-  const arr = acc[y] ?? [];
-  arr.push(item);
-  acc[y] = arr;
-  return acc;
-}, {});
-const years = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+// 日報は毎日増えるので、ここでは最新号だけを見せて残りはアーカイブへ送る。
+// データと URL（/privacy-daily/）は公開ワークフローと RSS が依存しているので動かさない。
+const DAILY_LIMIT = 5;
+const dailies = (await getCollection('privacy-daily'))
+  .sort((a, b) => b.data.date.localeCompare(a.data.date))
+  .slice(0, DAILY_LIMIT);
 ---
 
 <BaseLayout
   title="ブログ"
-  description="発表や論文の形にはならない試行や考えごとを、長めの文章で残しています。"
+  description="長めの記事と、毎朝のプライバシー日報。発表や論文の形にはならない試行と考えごとを残しています。"
   path="/blog/"
 >
-  <SectionHeader eyebrow="Blog" title="ブログ" lead="発表や論文の形にはならない試行と考えごと。" />
+  <link
+    slot="head"
+    rel="alternate"
+    type="application/rss+xml"
+    title="プライバシー日報"
+    href={url('/privacy-daily/rss.xml')}
+  />
+  <SectionHeader
+    eyebrow="Blog"
+    title="ブログ"
+    lead="発表や論文の形にはならない試行と考えごと。毎朝のプライバシー日報もここから読めます。"
+  />
 
-  {items.length === 0 ? (
-    <p class="empty">まだ記事はありません。</p>
-  ) : (
-    years.map((y) => (
-      <section class="year-group">
-        <h2 class="year-heading"><span>{y}</span></h2>
-        <ul class="rows">
-          {(groups[y] ?? []).map((p) => (
-            <li>
-              <EntryRow date={formatDate(p.data.date)} dateTime={p.data.date}>
-                <h3 class="row-title">
-                  <a href={url(`/blog/${blogSlug(p)}/`)}>{p.data.title}</a>
-                  {p.data.draft && <span class="draft">下書き</span>}
-                </h3>
-                <p class="desc">{p.data.description}</p>
-                {p.data.tags.length > 0 && (
-                  <p class="tags">{p.data.tags.map((t) => <span>{t}</span>)}</p>
-                )}
-              </EntryRow>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  )}
+  <section class="group" aria-labelledby="posts-heading">
+    <h2 id="posts-heading" class="group-heading"><span>記事</span></h2>
+    {posts.length === 0 ? (
+      <p class="empty">まだ記事はありません。</p>
+    ) : (
+      <ul class="rows">
+        {posts.map((p) => (
+          <li>
+            <EntryRow date={formatDate(p.data.date)} dateTime={p.data.date}>
+              <h3 class="row-title">
+                <a href={url(`/blog/${blogSlug(p)}/`)}>{p.data.title}</a>
+                {p.data.draft && <span class="draft">下書き</span>}
+              </h3>
+              <p class="desc">{p.data.description}</p>
+              {p.data.tags.length > 0 && (
+                <p class="tags">{p.data.tags.map((t) => <span>{t}</span>)}</p>
+              )}
+            </EntryRow>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section class="group" aria-labelledby="daily-heading">
+    <h2 id="daily-heading" class="group-heading"><span>プライバシー日報</span></h2>
+    <p class="group-lead">
+      プライバシー保護の実装・事例、ルール・規則、インシデントを毎朝まとめています。Claude
+      が一次情報をもとに自動生成し、人の確認を経ずに公開しているので、判断に使う前に出典を確認してください。
+    </p>
+    {PRIVACY_DAILY_SUSPENDED && <p class="empty" role="status">現在休刊中です。</p>}
+    {dailies.length === 0 ? (
+      <p class="empty">まだ号はありません。</p>
+    ) : (
+      <ul class="rows">
+        {dailies.map((p) => (
+          <li>
+            <EntryRow date={formatDate(p.data.date)} dateTime={p.data.date}>
+              <h3 class="row-title">
+                <a href={url(`/privacy-daily/${privacyDailySlug(p)}/`)}>{p.data.title}</a>
+              </h3>
+              <p class="desc">{p.data.lead}</p>
+            </EntryRow>
+          </li>
+        ))}
+      </ul>
+    )}
+    <p class="more">
+      <a href={url('/privacy-daily/')}>すべての号を見る</a>
+      <a href={url('/privacy-daily/rss.xml')}>RSS</a>
+    </p>
+  </section>
 </BaseLayout>
 
 <style>
-  .year-group { padding-block: var(--space-5) var(--space-3); }
-  .year-heading {
+  .group { padding-block: var(--space-5) var(--space-3); }
+  .group-heading {
     font-size: 0.85rem;
     font-weight: 500;
     letter-spacing: 0.18em;
@@ -64,11 +102,16 @@ const years = Object.keys(groups).sort((a, b) => b.localeCompare(a));
     align-items: center;
     gap: var(--space-3);
   }
-  .year-heading::after {
+  .group-heading::after {
     content: '';
     flex: 1;
     height: 1px;
     background: var(--c-rule);
+  }
+  .group-lead {
+    color: var(--c-text-muted);
+    font-size: 0.88rem;
+    margin-bottom: var(--space-3);
   }
 
   ul.rows { list-style: none; }
@@ -104,6 +147,12 @@ const years = Object.keys(groups).sort((a, b) => b.localeCompare(a));
     border: 1px solid var(--c-rule);
     border-radius: 999px;
     padding: 0 0.6em;
+  }
+  .more {
+    display: flex;
+    gap: var(--space-5);
+    margin-top: var(--space-3);
+    font-size: 0.92rem;
   }
   .empty { color: var(--c-text-muted); }
 </style>

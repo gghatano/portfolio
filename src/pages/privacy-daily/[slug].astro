@@ -57,7 +57,8 @@ const articleJsonLd = {
   <script is:inline type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />
 
   <nav class="crumb" aria-label="パンくず">
-    <a href={url('/')}>ホーム</a> / <a href={url('/privacy-daily/')}>プライバシー日報</a> /
+    <a href={url('/')}>ホーム</a> / <a href={url('/blog/')}>ブログ</a> /
+    <a href={url('/privacy-daily/')}>プライバシー日報</a> /
     <span aria-current="page">{formatDate(d.date)}</span>
   </nav>
 
