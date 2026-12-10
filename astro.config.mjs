@@ -19,6 +19,8 @@ export default defineConfig({
     '/publications/': `${BASE.replace(/\/$/u, '')}/achievements/#publications`,
     '/awards/': `${BASE.replace(/\/$/u, '')}/achievements/#awards`,
     '/affiliations/': `${BASE.replace(/\/$/u, '')}/contact/#affiliations`,
+    // 日報はブログに統合。各号（/privacy-daily/<date>/）の転送は src/pages/privacy-daily/[slug].astro
+    '/privacy-daily/': `${BASE.replace(/\/$/u, '')}/blog/#daily`,
   },
   integrations: [sitemap()],
   markdown: {

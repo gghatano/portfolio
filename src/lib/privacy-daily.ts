@@ -20,6 +20,11 @@ export function privacyDailySlug(entry: CollectionEntry<'privacy-daily'>): strin
   return entry.id.replace(/\.md$/u, '');
 }
 
+/** 各号の URL パス。ブログに統合したので /blog/daily/ 配下（データの置き場所は src/content/privacy-daily/ のまま） */
+export function privacyDailyPath(entry: CollectionEntry<'privacy-daily'>): string {
+  return `/blog/daily/${privacyDailySlug(entry)}/`;
+}
+
 /** 誤りの報告用 Issue（テンプレートと記事 URL を事前入力） */
 export function correctionIssueUrl(date: string, pageUrl: string): string {
   const params = new URLSearchParams({

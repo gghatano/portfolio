@@ -67,14 +67,15 @@
 /achievements/          実績（発表・論文/寄稿・受賞の統合年表。#talks などで種類を絞り込み）
 /talks/[slug]/          発表詳細（必要な場合のみ生成）
 /publications/[slug]/   論文詳細（abstract を出すため詳細あり推奨）
-/blog/                  ブログ（記事 + プライバシー日報の最新号）
+/blog/                  ブログ（記事とプライバシー日報の統合年表。#posts / #daily で絞り込み）
 /blog/[slug]/           記事
-/privacy-daily/         プライバシー日報（アーカイブ・各号・RSS）
+/blog/daily/[date]/     プライバシー日報の各号
+/blog/rss.xml           RSS（記事 + 日報）
 /contact/               所属・連絡先（所属団体・コミュニティと連絡手段）
 /404                    404 ページ
 ```
 
-2026-12-10 にナビを 6 項目へ整理した（[task-009](tasks/phase-06/task-009-nav-consolidation.md)）。旧一覧 `/talks/` `/publications/` `/awards/` `/affiliations/` は統合先へリダイレクトする。
+2026-12-10 にナビを 6 項目へ整理した（[task-009](tasks/phase-06/task-009-nav-consolidation.md)）。旧一覧 `/talks/` `/publications/` `/awards/` `/affiliations/` は統合先へリダイレクトする。`/privacy-daily/` 配下も同日にブログへ統合し、各号を `/blog/daily/[date]/` へ転送する（[task-010](tasks/phase-06/task-010-daily-into-blog.md)）。
 
 詳細ページの粒度は「**一覧で十分なものは詳細を作らない**」を原則とする。論文は詳細推奨、発表はスライド/動画 URL があるなら詳細あり、無ければ一覧の行内リンクで十分。
 
