@@ -19,6 +19,7 @@
   - [task-004 products grid + 詳細ページ](phase-06/task-004-products-grid.md)
   - [task-005 products アイコンをピクトグラム化](phase-06/task-005-pictograms.md)
   - [task-006 bulk-import インフラ整備](phase-06/task-006-bulk-import.md)
+  - [task-007 blog コレクションと最初の記事](phase-06/task-007-blog.md)
 
 ## 運用ルール
 

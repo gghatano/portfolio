@@ -157,6 +157,21 @@ const works = defineCollection({
   }),
 });
 
+// ブログ。長文の記事を Markdown で書く。draft: true のものはビルドに含めない。
+const blog = defineCollection({
+  type: 'content',
+  schema: z.object({
+    date: isoDate,
+    /** 内容を改めたときの日付（任意） */
+    updated: isoDate.optional(),
+    title: z.string().min(1),
+    /** 一覧と meta description に使う 1〜2 文の要約 */
+    description: z.string().min(1),
+    tags: z.array(z.string().min(1)).default([]),
+    draft: z.boolean().default(false),
+  }),
+});
+
 export const collections = {
   profile,
   career,
@@ -165,6 +180,7 @@ export const collections = {
   affiliations,
   products,
   works,
+  blog,
 };
 
 export type TalkType = z.infer<typeof talkType>;

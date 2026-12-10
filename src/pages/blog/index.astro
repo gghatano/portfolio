@@ -1,0 +1,109 @@
+---
+import EntryRow from '~/components/lists/EntryRow.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { type BlogPost, blogSlug, getPublishedPosts } from '~/lib/blog';
+import { formatDate, yearOf } from '~/lib/format';
+import { url } from '~/lib/url';
+
+const items = await getPublishedPosts();
+
+const groups = items.reduce<Record<string, BlogPost[]>>((acc, item) => {
+  const y = yearOf(item.data.date);
+  const arr = acc[y] ?? [];
+  arr.push(item);
+  acc[y] = arr;
+  return acc;
+}, {});
+const years = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+---
+
+<BaseLayout
+  title="ブログ"
+  description="発表や論文の形にはならない試行や考えごとを、長めの文章で残しています。"
+  path="/blog/"
+>
+  <SectionHeader eyebrow="Blog" title="ブログ" lead="発表や論文の形にはならない試行と考えごと。" />
+
+  {items.length === 0 ? (
+    <p class="empty">まだ記事はありません。</p>
+  ) : (
+    years.map((y) => (
+      <section class="year-group">
+        <h2 class="year-heading"><span>{y}</span></h2>
+        <ul class="rows">
+          {(groups[y] ?? []).map((p) => (
+            <li>
+              <EntryRow date={formatDate(p.data.date)} dateTime={p.data.date}>
+                <h3 class="row-title">
+                  <a href={url(`/blog/${blogSlug(p)}/`)}>{p.data.title}</a>
+                  {p.data.draft && <span class="draft">下書き</span>}
+                </h3>
+                <p class="desc">{p.data.description}</p>
+                {p.data.tags.length > 0 && (
+                  <p class="tags">{p.data.tags.map((t) => <span>{t}</span>)}</p>
+                )}
+              </EntryRow>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  )}
+</BaseLayout>
+
+<style>
+  .year-group { padding-block: var(--space-5) var(--space-3); }
+  .year-heading {
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--c-text-muted);
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .year-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--c-rule);
+  }
+
+  ul.rows { list-style: none; }
+  .row-title { font-size: 1.05rem; font-weight: 600; }
+  .row-title a {
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .row-title a:hover { border-bottom-color: var(--c-accent); }
+  .draft {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--c-text-muted);
+    border: 1px dashed var(--c-rule-strong);
+    border-radius: 4px;
+    padding: 0 0.4em;
+    margin-inline-start: 0.6em;
+  }
+  .desc {
+    color: var(--c-text-muted);
+    margin-top: var(--space-1);
+    font-size: 0.92rem;
+  }
+  .tags {
+    margin-top: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: 0.78rem;
+    color: var(--c-text-muted);
+  }
+  .tags span {
+    border: 1px solid var(--c-rule);
+    border-radius: 999px;
+    padding: 0 0.6em;
+  }
+  .empty { color: var(--c-text-muted); }
+</style>

@@ -18,7 +18,8 @@ src/
 │   ├── career/    # JSON 複数
 │   ├── talks/     # Markdown 複数
 │   ├── publications/
-│   └── affiliations/
+│   ├── affiliations/
+│   └── blog/      # Markdown 複数。draft: true は本番ビルドから除外
 ├── styles/
 │   ├── tokens.css      # CSS Variables（色・タイポ・余白）
 │   ├── reset.css       # 最小限のリセット

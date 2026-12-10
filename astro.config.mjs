@@ -13,6 +13,13 @@ export default defineConfig({
     format: 'directory',
   },
   integrations: [sitemap()],
+  markdown: {
+    // ライト/ダーク両対応。ダーク側の色は blog 詳細ページの CSS で --shiki-dark に切り替える。
+    shikiConfig: {
+      themes: { light: 'github-light', dark: 'github-dark' },
+      defaultColor: false,
+    },
+  },
   vite: {
     resolve: {
       alias: {
