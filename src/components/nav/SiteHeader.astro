@@ -2,16 +2,14 @@
 import { url } from '~/lib/url';
 import ThemeToggle from './ThemeToggle.astro';
 
-const items: Array<{ href: string; label: string }> = [
+// `also` に挙げたパスの配下でも、その項目を現在地として扱う
+const items: Array<{ href: string; label: string; also?: string[] }> = [
   { href: '/', label: 'ホーム' },
   { href: '/works/', label: '作成物' },
   { href: '/career/', label: '経歴' },
-  { href: '/talks/', label: '発表' },
-  { href: '/publications/', label: '論文・寄稿' },
-  { href: '/awards/', label: '受賞' },
-  { href: '/privacy-daily/', label: 'プライバシー日報' },
-  { href: '/affiliations/', label: '所属' },
-  { href: '/contact/', label: '連絡先' },
+  { href: '/achievements/', label: '実績', also: ['/talks', '/publications', '/awards'] },
+  { href: '/blog/', label: 'ブログ' },
+  { href: '/contact/', label: '所属・連絡先', also: ['/affiliations'] },
 ];
 
 const here = Astro.url.pathname.replace(/\/$/u, '') || '/';
@@ -27,7 +25,10 @@ const baseStripped = (() => {
     <ul>
       {items.map((it) => {
         const target = it.href.replace(/\/$/u, '') || '/';
-        const isCurrent = target === baseStripped || (target !== '/' && baseStripped.startsWith(target));
+        const isCurrent =
+          target === baseStripped ||
+          (target !== '/' && baseStripped.startsWith(target)) ||
+          (it.also ?? []).some((p) => baseStripped.startsWith(p));
         return (
           <li>
             <a href={url(it.href)} aria-current={isCurrent ? 'page' : undefined}>{it.label}</a>

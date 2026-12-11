@@ -1,0 +1,246 @@
+---
+import { getCollection } from 'astro:content';
+import EntryRow from '~/components/lists/EntryRow.astro';
+import ExternalLink from '~/components/lists/ExternalLink.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { renderAuthors } from '~/lib/authors';
+import { formatDate, yearOf } from '~/lib/format';
+import { publicationTypeLabel, talkTypeLabel } from '~/lib/labels';
+import { url } from '~/lib/url';
+
+// 発表・論文/寄稿・受賞を 1 本の年表にまとめる。
+// 詳細ページ（/talks/<slug>/、/publications/<slug>/）は外部から参照されているので URL を変えない。
+// 旧一覧（/talks/ ほか）は astro.config.mjs の redirects で #<kind> 付きのここへ飛ばす。
+const kinds = [
+  { key: 'talks', label: '発表' },
+  { key: 'publications', label: '論文・寄稿' },
+  { key: 'awards', label: '受賞' },
+] as const;
+type Kind = (typeof kinds)[number]['key'];
+
+interface Item {
+  kind: Kind;
+  date: string;
+  badge: string;
+  title: string;
+  href?: string;
+  authorsHtml?: string;
+  meta?: string;
+  english?: boolean;
+  links: Array<{ href: string; label: string }>;
+}
+
+const talks: Item[] = (await getCollection('talks')).map((t) => ({
+  kind: 'talks',
+  date: t.data.date,
+  badge: talkTypeLabel[t.data.type],
+  title: t.data.title,
+  href: url(`/talks/${t.id.replace(/\.md$/u, '')}/`),
+  meta: [t.data.event, t.data.location].filter(Boolean).join(' · '),
+  english: t.data.language === 'en',
+  links: [
+    ...(t.data.slides_url ? [{ href: t.data.slides_url, label: 'スライド' }] : []),
+    ...(t.data.video_url ? [{ href: t.data.video_url, label: '動画' }] : []),
+  ],
+}));
+
+const publications: Item[] = (await getCollection('publications')).map((p) => ({
+  kind: 'publications',
+  date: p.data.date,
+  badge: publicationTypeLabel[p.data.type],
+  title: p.data.title,
+  href: url(`/publications/${p.id.replace(/\.md$/u, '')}/`),
+  authorsHtml: renderAuthors(p.data.authors),
+  meta: p.data.venue,
+  links: [
+    ...(p.data.doi ? [{ href: `https://doi.org/${p.data.doi}`, label: `DOI: ${p.data.doi}` }] : []),
+    ...(p.data.pdf_url ? [{ href: p.data.pdf_url, label: 'PDF' }] : []),
+  ],
+}));
+
+const awards: Item[] = (await getCollection('awards')).map((a) => ({
+  kind: 'awards',
+  date: a.data.date,
+  badge: '受賞',
+  title: `${a.data.event} ${a.data.title}`,
+  meta: [a.data.organizer, a.data.summary].filter(Boolean).join(' — '),
+  links: a.data.links.map((l) => ({ href: l.url, label: l.label })),
+}));
+
+const items = [...talks, ...publications, ...awards].sort((a, b) => b.date.localeCompare(a.date));
+
+const groups = items.reduce<Record<string, Item[]>>((acc, item) => {
+  const y = yearOf(item.date);
+  const arr = acc[y] ?? [];
+  arr.push(item);
+  acc[y] = arr;
+  return acc;
+}, {});
+const years = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+const counts: Record<Kind, number> = {
+  talks: talks.length,
+  publications: publications.length,
+  awards: awards.length,
+};
+---
+
+<BaseLayout
+  title="実績"
+  description="発表・論文・寄稿・受賞を年ごとにまとめた一覧。"
+  path="/achievements/"
+>
+  <SectionHeader
+    eyebrow="Achievements"
+    title="実績"
+    lead="発表、論文・寄稿、受賞をひとつの年表にまとめています。論文の著者リストの太字が自分です。"
+  />
+
+  <div class="filter" data-filter-root>
+    <span class="filter-label">種類で絞り込み:</span>
+    <button type="button" data-filter="all" aria-pressed="true">すべて {items.length}</button>
+    {kinds.map((k) => (
+      <button type="button" data-filter={k.key} aria-pressed="false">{k.label} {counts[k.key]}</button>
+    ))}
+  </div>
+
+  {years.map((y) => (
+    <section class="year-group">
+      <h2 class="year-heading"><span>{y}</span></h2>
+      <ul class="rows">
+        {(groups[y] ?? []).map((it) => (
+          <li data-kind={it.kind}>
+            <EntryRow date={formatDate(it.date)} dateTime={it.date} badge={it.badge}>
+              <h3 class="row-title">
+                {it.href ? <a href={it.href}>{it.title}</a> : it.title}
+                {it.english && <span class="lang">EN</span>}
+              </h3>
+              {it.authorsHtml && <p class="authors" set:html={it.authorsHtml} />}
+              {it.meta && <p class="meta-line">{it.meta}</p>}
+              {it.links.length > 0 && (
+                <p class="links">
+                  {it.links.map((l) => <ExternalLink href={l.href} label={l.label} />)}
+                </p>
+              )}
+            </EntryRow>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-filter-root]');
+  const valid = ['all', 'talks', 'publications', 'awards'];
+
+  function apply(filter: string) {
+    if (!root) return;
+    root.querySelectorAll<HTMLButtonElement>('button[data-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.filter === filter ? 'true' : 'false');
+    });
+    document.querySelectorAll<HTMLLIElement>('li[data-kind]').forEach((li) => {
+      li.hidden = filter !== 'all' && li.dataset.kind !== filter;
+    });
+    document.querySelectorAll<HTMLElement>('section.year-group').forEach((sec) => {
+      sec.hidden = sec.querySelectorAll('li[data-kind]:not([hidden])').length === 0;
+    });
+  }
+
+  // 旧 URL（/talks/ など）からのリダイレクトは #talks などを付けて来る
+  const initial = location.hash.slice(1);
+  if (valid.includes(initial)) apply(initial);
+
+  root?.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLButtonElement)) return;
+    const filter = t.dataset.filter;
+    if (!filter) return;
+    apply(filter);
+    history.replaceState(null, '', filter === 'all' ? location.pathname : `#${filter}`);
+  });
+</script>
+
+<style>
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: 1px dashed var(--c-rule);
+    margin-bottom: var(--space-5);
+  }
+  .filter-label {
+    color: var(--c-text-muted);
+    font-size: 0.85rem;
+    margin-inline-end: var(--space-2);
+  }
+  .filter button {
+    font-size: 0.85rem;
+    color: var(--c-text-muted);
+    border: 1px solid var(--c-rule);
+    border-radius: 999px;
+    padding: 0 0.9rem;
+    min-height: 44px;
+    line-height: 1;
+    transition: color var(--duration-quick) var(--easing-quick),
+      border-color var(--duration-quick) var(--easing-quick),
+      background-color var(--duration-quick) var(--easing-quick);
+  }
+  .filter button[aria-pressed='true'] {
+    color: var(--c-bg);
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+  }
+  .filter button:hover { color: var(--c-text); }
+  .filter button[aria-pressed='true']:hover { color: var(--c-bg); }
+
+  .year-group { padding-block: var(--space-5) var(--space-3); }
+  .year-heading {
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--c-text-muted);
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .year-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--c-rule);
+  }
+
+  ul.rows { list-style: none; }
+  .row-title { font-size: 1.05rem; font-weight: 600; }
+  .row-title a {
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .row-title a:hover { border-bottom-color: var(--c-accent); }
+  .authors, .meta-line {
+    color: var(--c-text-muted);
+    margin-top: var(--space-1);
+    font-size: 0.92rem;
+  }
+  .authors :global(strong.self) { color: var(--c-text); font-weight: 600; }
+  .lang {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--c-rule);
+    padding: 0 0.4em;
+    margin-inline-start: 0.5em;
+    border-radius: 4px;
+  }
+  .links {
+    margin-top: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    font-size: 0.92rem;
+  }
+</style>

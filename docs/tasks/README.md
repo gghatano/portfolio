@@ -20,6 +20,9 @@
   - [task-005 products アイコンをピクトグラム化](phase-06/task-005-pictograms.md)
   - [task-006 bulk-import インフラ整備](phase-06/task-006-bulk-import.md)
   - [task-007 プライバシー日報](phase-06/task-007-privacy-daily.md)
+  - [task-008 blog コレクションと最初の記事](phase-06/task-008-blog.md)
+  - [task-009 ナビの整理（実績・所属/連絡先の統合）](phase-06/task-009-nav-consolidation.md)
+  - [task-010 プライバシー日報をブログに統合](phase-06/task-010-daily-into-blog.md)
 
 ## 運用ルール
 

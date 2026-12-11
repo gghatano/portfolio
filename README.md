@@ -37,6 +37,7 @@ pnpm sync:works  # 作成物カードの GitHub 情報を洗い替え（--write 
 | `publications` | Markdown（frontmatter + 本文） | `src/content/publications/<slug>.md` |
 | `affiliations` | JSON（複数） | `src/content/affiliations/<slug>.json` |
 | `works` | JSON（複数 / `/works/` にカード表示） | `src/content/works/<slug>.json` |
+| `blog` | Markdown（frontmatter + 本文 / `draft: true` は本番ビルドで非表示） | `src/content/blog/<slug>.md` |
 
 スキーマ定義は [`src/content/config.ts`](src/content/config.ts)。各フィールドの型・必須／任意・enum 値はそこで一元管理しているので、項目を増やすときも先にスキーマを編集する。
 
@@ -68,7 +69,7 @@ video_url: https://example.com/videos/...    # 任意
 本文（abstract）。一覧では非表示、詳細ページの「概要」に表示される。
 ```
 
-`pnpm dev` で `/talks/` に新着が並び、`/talks/2026-conf-name/` が生成される。`type` を増やしたい場合は `src/content/config.ts` の `talkType` enum と `src/lib/labels.ts` の表示ラベルを同時に更新する。
+`pnpm dev` で `/achievements/` の年表に新着が並び、`/talks/2026-conf-name/` が生成される。`type` を増やしたい場合は `src/content/config.ts` の `talkType` enum と `src/lib/labels.ts` の表示ラベルを同時に更新する。
 
 ### 論文 1 件を追加する例
 

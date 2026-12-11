@@ -148,6 +148,21 @@ const works = defineCollection({
   }),
 });
 
+// ブログ。長文の記事を Markdown で書く。draft: true のものはビルドに含めない。
+const blog = defineCollection({
+  type: 'content',
+  schema: z.object({
+    date: isoDate,
+    /** 内容を改めたときの日付（任意） */
+    updated: isoDate.optional(),
+    title: z.string().min(1),
+    /** 一覧と meta description に使う 1〜2 文の要約 */
+    description: z.string().min(1),
+    tags: z.array(z.string().min(1)).default([]),
+    draft: z.boolean().default(false),
+  }),
+});
+
 // プライバシー日報。1 日 1 ファイル（`YYYY-MM-DD.md`）。定期実行の Claude が生成し、
 // 人の確認なしで公開される。誤りを公開させないための制約はできるだけここで型として強制する
 // （出典 URL の必須化など）。スキーマ違反はビルドを落とし、公開ワークフローが止まる。
@@ -196,6 +211,7 @@ export const collections = {
   affiliations,
   awards,
   works,
+  blog,
   'privacy-daily': privacyDaily,
 };
 

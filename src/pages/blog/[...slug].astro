@@ -1,0 +1,148 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { type BlogPost, blogSlug, getPublishedPosts } from '~/lib/blog';
+import { formatDate } from '~/lib/format';
+import { url } from '~/lib/url';
+
+export async function getStaticPaths() {
+  const items = await getPublishedPosts();
+  return items.map((item) => ({
+    params: { slug: blogSlug(item) },
+    props: { item },
+  }));
+}
+
+interface Props {
+  item: BlogPost;
+}
+const { item } = Astro.props;
+const { Content } = await item.render();
+const d = item.data;
+const path = `/blog/${blogSlug(item)}/`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: d.title,
+  description: d.description,
+  datePublished: d.date,
+  ...(d.updated ? { dateModified: d.updated } : {}),
+  inLanguage: 'ja',
+  author: { '@type': 'Person', name: '波多野 卓磨' },
+  ...(Astro.site ? { url: new URL(url(path), Astro.site).toString() } : {}),
+};
+---
+
+<BaseLayout title={d.title} description={d.description} path={path} ogType="article">
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <nav class="crumb" aria-label="パンくず">
+    <a href={url('/')}>ホーム</a> / <a href={url('/blog/')}>ブログ</a> / <span aria-current="page">{d.title}</span>
+  </nav>
+
+  <article class="detail">
+    <header class="head">
+      <p class="date-line">
+        <time datetime={d.date}>{formatDate(d.date)}</time>
+        {d.updated && (
+          <span>（更新 <time datetime={d.updated}>{formatDate(d.updated)}</time>）</span>
+        )}
+      </p>
+      <h1>{d.title}</h1>
+      {d.tags.length > 0 && <p class="tags">{d.tags.map((t) => <span>{t}</span>)}</p>}
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .crumb {
+    color: var(--c-text-muted);
+    font-size: 0.85rem;
+    margin-bottom: var(--space-5);
+  }
+  .crumb a {
+    color: var(--c-text-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .crumb a:hover { border-bottom-color: var(--c-rule-strong); color: var(--c-text); }
+
+  .detail { max-width: var(--measure-prose); }
+  .head { padding-block: var(--space-3) var(--space-6); border-bottom: 1px solid var(--c-rule); }
+  .date-line {
+    color: var(--c-text-muted);
+    font-size: 0.85rem;
+    margin-bottom: var(--space-3);
+  }
+  h1 {
+    font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.2rem);
+    line-height: 1.3;
+  }
+  .tags {
+    margin-top: var(--space-3);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: 0.78rem;
+    color: var(--c-text-muted);
+  }
+  .tags span {
+    border: 1px solid var(--c-rule);
+    border-radius: 999px;
+    padding: 0 0.6em;
+  }
+
+  /* 長文用の本文スタイル。Markdown が出力する要素に当てるので :global を使う */
+  .prose { padding-block: var(--space-6); }
+  .prose :global(h2) {
+    margin-top: var(--space-7);
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--c-rule);
+  }
+  .prose :global(h3) {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+  .prose :global(p + p) { margin-top: 1em; }
+  .prose :global(:is(ul, ol, pre, table, blockquote)) {
+    margin-block: var(--space-4);
+  }
+  .prose :global(:is(ul, ol)) { padding-inline-start: 1.4em; }
+  .prose :global(li + li) { margin-top: var(--space-1); }
+  .prose :global(:not(pre) > code) {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--c-bg-elev);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+  .prose :global(pre) {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  .prose :global(table) {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .prose :global(:is(th, td)) {
+    border-bottom: 1px solid var(--c-rule);
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose :global(th) {
+    border-bottom-color: var(--c-rule-strong);
+    font-weight: 600;
+  }
+</style>

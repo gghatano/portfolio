@@ -89,3 +89,26 @@ pre code {
   background: var(--c-bg-elev);
   overflow-x: auto;
 }
+
+/*
+ * Markdown のコードブロック（Shiki のデュアルテーマ）。
+ * astro.config.mjs で defaultColor: false にしているので、文字色だけをここで選ぶ。
+ * 背景は上の `pre code` のトークン（--c-bg-elev）に揃え、Shiki の背景色は使わない。
+ */
+.astro-code {
+  background: var(--c-bg-elev);
+}
+
+.astro-code span {
+  color: var(--shiki-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .astro-code span {
+    color: var(--shiki-dark);
+  }
+}
+
+:root[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+}
