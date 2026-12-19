@@ -15,6 +15,8 @@ links:
   - { label: "arXiv", url: "https://arxiv.org/abs/1911.04226" }
   - { label: "GitHub", url: "https://github.com/PPMTF/PPMTF" }
   - { label: "DBLP", url: "https://dblp.org/rec/journals/popets/MurakamiHKH21" }
+topics: [synthetic, dp]
+date_precision: year
 ---
 
 クラスタ固有の特徴を保ちながら大規模位置情報トレースを合成するためのプライバシー保護多重テンソル分解 (PPMTF) 手法を提案。

@@ -23,6 +23,8 @@ type: conference
 links:
   - { label: "研究業績ページ", url: "https://gyoseki1.meiji.jp/html/100000904_ja.html" }
   - { label: "活動報告書", url: "https://www.mims.meiji.ac.jp/outline/hokoku/MIMSCMMA_hokoku_2019.pdf" }
+topics: [pwscup, anonymization]
+date_precision: year
 ---
 
 PWS Cup 2019 における位置情報の匿名加工コンテストについて、ID識別やトレース推定攻撃への耐性評価の設計を報告。

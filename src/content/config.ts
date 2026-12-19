@@ -9,6 +9,24 @@ const isoDate = z
   .transform((v) => (v instanceof Date ? v.toISOString().slice(0, 10) : v))
   .pipe(z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, 'date は YYYY-MM-DD 形式'));
 
+// 横断トピック。コレクション（発表・論文・作成物・記事・受賞）をまたいで同じテーマを束ねる統制語彙。
+// AI がコンテンツを生成するとき、自由タグではなくこの enum から選ばせることで表記揺れを型で防ぐ。
+// 語を増やすときは src/lib/topics.ts の説明文も同時に足す（Record 型で漏れに気付ける）。
+const topic = z.enum([
+  'anonymization',
+  'synthetic',
+  'dp',
+  'reidentification',
+  'pwscup',
+  'healthcare',
+  'policy',
+  'sports',
+]);
+const topics = z.array(topic).default([]);
+
+/** 日付の精度。年しか分からない論文を `2021.01.01` と表示しないために持つ */
+const datePrecision = z.enum(['day', 'month', 'year']).default('day');
+
 const linkSchema = z.object({
   label: z.string().min(1),
   url: z.string().url(),
@@ -59,6 +77,8 @@ const talks = defineCollection({
     video_url: z.string().url().optional(),
     /** イベントページなどスライド/動画以外の関連 URL（任意） */
     url: z.string().url().optional(),
+    topics,
+    date_precision: datePrecision,
   }),
 });
 
@@ -84,6 +104,8 @@ const publications = defineCollection({
     links: z.array(linkSchema).optional(),
     /** 論文・寄稿の掲載ページなどの関連 URL（任意） */
     url: z.string().url().optional(),
+    topics,
+    date_precision: datePrecision,
   }),
 });
 
@@ -112,6 +134,7 @@ const awards = defineCollection({
     organizer: z.string().optional(),
     summary: z.string().optional(),
     links: z.array(linkSchema).default([]),
+    topics,
   }),
 });
 
@@ -145,6 +168,7 @@ const works = defineCollection({
     access: z.enum(['public', 'auth']).default('public'),
     /** リポジトリが private か（同期で更新）。true のとき GitHub リンクは出さない */
     repo_private: z.boolean().default(false),
+    topics,
   }),
 });
 
@@ -160,6 +184,7 @@ const blog = defineCollection({
     description: z.string().min(1),
     tags: z.array(z.string().min(1)).default([]),
     draft: z.boolean().default(false),
+    topics,
   }),
 });
 
@@ -219,6 +244,8 @@ export type PrivacyDailyCategory = z.infer<typeof privacyDailyCategory>;
 export type PrivacyDailyRegion = z.infer<typeof privacyDailyRegion>;
 export type PrivacyDailyLens = z.infer<typeof privacyDailyLens>;
 
+export type Topic = z.infer<typeof topic>;
+export type DatePrecision = z.infer<typeof datePrecision>;
 export type TalkType = z.infer<typeof talkType>;
 export type PublicationType = z.infer<typeof publicationType>;
 export type WorkCategory = z.infer<typeof workCategory>;

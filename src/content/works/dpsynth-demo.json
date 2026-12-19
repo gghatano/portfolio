@@ -6,5 +6,6 @@
   "category": "synthetic",
   "updated": "2026-07-20",
   "stars": 1,
-  "language": "HTML"
+  "language": "HTML",
+  "topics": ["synthetic", "dp"]
 }

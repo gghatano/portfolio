@@ -9,6 +9,7 @@ venue: TO THE FUTURE｜日鉄ソリューションズ
 type: magazine
 links:
   - { label: "NSSOL", url: "https://www.nssol.nipponsteel.com/future/stories/trends2023-12.html" }
+topics: [synthetic, healthcare]
 ---
 
 プライバシー保護合成データの技術動向と、ヘルスケアデータ活用への応用可能性を解説した寄稿。

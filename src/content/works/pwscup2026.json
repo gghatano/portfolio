@@ -8,5 +8,6 @@
   "repo_private": true,
   "updated": "2026-08-17",
   "stars": 0,
-  "language": "Python"
+  "language": "Python",
+  "topics": ["pwscup", "anonymization", "reidentification"]
 }

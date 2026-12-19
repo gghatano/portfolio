@@ -6,6 +6,7 @@ location: TKP飯田橋ビジネスセンター
 type: panel
 language: ja
 url: https://www.nssol.nipponsteel.com/future/stories/seminar.html
+topics: [anonymization, policy]
 ---
 
 匿名加工情報の利活用に関する課題と展望をパネル形式で議論。

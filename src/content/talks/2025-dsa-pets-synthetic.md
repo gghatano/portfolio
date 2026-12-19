@@ -6,6 +6,7 @@ location: オンライン
 type: oral
 language: ja
 url: https://data-society-alliance.org/lecture-event/13866/
+topics: [synthetic, policy]
 ---
 
 合成データを中心に、Privacy Enhancing Technologies (PETs) の現在地と社会実装に向けた課題を整理した発表。

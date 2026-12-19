@@ -1,0 +1,93 @@
+---
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { url } from '~/lib/url';
+
+// 改善案の目次。本番のナビには出さず、URL を知っている人だけが見る。
+const proposals = [
+  {
+    key: 'A',
+    href: '/lab/home/',
+    current: '/',
+    title: 'ホームを「名刺の 1 画面」に組み替える',
+    problem:
+      '現行のホームは「作成物・発表・論文・経歴」を 1 件ずつ並べている。最新の 1 件はその人の代表作とは限らず、12 年分の蓄積があることが伝わらない。',
+    change: [
+      '件数（発表・論文・受賞・作成物）と受賞歴を、プロフィールの横に置く',
+      '「取り組んでいるテーマ」を 6 つ並べ、各テーマの件数と開始年を出す',
+      '種類を混ぜた「最近の活動」6 件に置き換える（趣味の作成物は除く）',
+    ],
+    ops: '数字もテーマもコンテンツから集計する。AI がファイルを 1 つ足せば、ホームの数字とテーマ欄が勝手に更新される。',
+  },
+  {
+    key: 'B',
+    href: '/lab/topics/',
+    current: '/achievements/',
+    title: '種類別ではなくテーマ別に辿れるようにする',
+    problem:
+      '「合成データ」の仕事は、発表・論文・作成物・受賞に散らばっている。読み手は 3 つのページを往復しないと全体像がつかめない。',
+    change: [
+      '全コレクション共通の topics（統制語彙 8 語）をスキーマに追加',
+      'テーマ一覧（年の帯つき）とテーマ別ページを生成',
+      '一緒に付くことの多いテーマを「関連するテーマ」として出す',
+    ],
+    ops: '自由タグではなく enum なので、AI が「合成データ」「synthetic data」「SDG」と揺らしてもビルドが落ちる。語を足すときは config.ts と topics.ts の 2 か所だけ。',
+  },
+  {
+    key: 'C',
+    href: '/lab/review/',
+    current: undefined,
+    title: '人が確認するための点検表をビルド時に作る',
+    problem:
+      'AI が書いたものは型としては正しくても中身が怪しいことがある。実際に、年しか分からない論文 6 件が「2021.01.01」と日付つきで表示されていた。',
+    change: [
+      'date_precision（day / month / year）を追加し、年しか分からないものは「2021」と表示',
+      '自分の印のない著者リスト、一次情報へのリンクのない実績、テーマ未設定、更新の止まった作成物、日報の欠号を一覧化',
+      '人はこのページを上から潰すだけでよい',
+    ],
+    ops: 'スキーマ（型）で弾けるものはビルドで落とし、判断が要るものだけをここに回す。点検の基準そのものがコードとして残る。',
+  },
+];
+---
+
+<BaseLayout title="改善案" description="見た目と情報管理の改善案（試作）" noindex>
+  <SectionHeader
+    eyebrow="Lab"
+    title="改善案"
+    lead="コンテンツは AI 経由で作り、見るのは人、という前提での見直し案です。各案は現行ページを残したまま /lab/ 以下に試作しています（noindex・sitemap 対象外）。"
+  />
+
+  <ol class="proposals">
+    {proposals.map((p) => (
+      <li>
+        <p class="key">案{p.key}</p>
+        <h2><a href={url(p.href)}>{p.title} →</a></h2>
+        <p class="problem">{p.problem}</p>
+        <ul class="change">{p.change.map((c) => <li>{c}</li>)}</ul>
+        <p class="ops"><span>運用面</span>{p.ops}</p>
+        {p.current && <p class="cmp"><a href={url(p.current)}>現行ページと見比べる</a></p>}
+      </li>
+    ))}
+  </ol>
+</BaseLayout>
+
+<style>
+  .proposals { list-style: none; display: grid; gap: var(--space-6); }
+  .proposals > li { border-top: 1px solid var(--c-rule); padding-top: var(--space-5); max-width: 48rem; }
+  .key { font-size: 0.8rem; letter-spacing: 0.15em; color: var(--c-accent-on-bg); font-weight: 600; }
+  h2 { font-size: 1.25rem; margin-top: var(--space-1); }
+  h2 a { text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
+  .problem { margin-top: var(--space-3); }
+  .change { margin-top: var(--space-3); padding-inline-start: 1.2rem; display: grid; gap: var(--space-1); font-size: 0.95rem; }
+  .ops { margin-top: var(--space-3); font-size: 0.9rem; color: var(--c-text-muted); }
+  .ops span {
+    display: inline-block;
+    font-size: 0.72rem;
+    border: 1px solid var(--c-rule-strong);
+    border-radius: 999px;
+    padding: 0 0.5rem;
+    margin-inline-end: var(--space-2);
+  }
+  .cmp { margin-top: var(--space-2); font-size: 0.88rem; }
+</style>

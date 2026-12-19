@@ -1,0 +1,229 @@
+---
+import { getCollection } from 'astro:content';
+import LabBanner from '~/components/lab/LabBanner.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { url } from '~/lib/url';
+
+// 案C: AI が書いたコンテンツを人が確認するための点検表。
+// スキーマ（型）で弾けるものはビルドで落とす。ここに並ぶのは「型としては正しいが、人が見ると怪しい」もの。
+// 公開ページではないので noindex、sitemap からも外している。
+
+type Level = 'warn' | 'info';
+interface Finding {
+  level: Level;
+  rule: string;
+  file: string;
+  title: string;
+  detail: string;
+  href?: string;
+}
+const findings: Finding[] = [];
+const push = (f: Finding) => findings.push(f);
+
+const now = new Date();
+const daysSince = (d: string) => Math.floor((now.getTime() - new Date(d).getTime()) / 86400000);
+
+const talks = await getCollection('talks');
+const pubs = await getCollection('publications');
+const works = await getCollection('works');
+const awards = await getCollection('awards');
+const posts = await getCollection('blog');
+const dailies = await getCollection('privacy-daily');
+
+// 1. 日付が 1 月 1 日のまま「日単位」で表示されている（年しか分からないものの穴埋めの疑い）
+for (const e of [...talks, ...pubs]) {
+  if (e.data.date.endsWith('-01-01') && e.data.date_precision === 'day') {
+    push({
+      level: 'warn',
+      rule: '日付の精度',
+      file: `${e.collection}/${e.id}`,
+      title: e.data.title,
+      detail: `${e.data.date} と表示されます。年しか分からないなら date_precision: year を付けてください。`,
+    });
+  }
+}
+
+// 2. 論文に「自分」の印（**名前**）がない
+for (const p of pubs) {
+  if (!p.data.authors.some((a) => /^\*\*.+\*\*$/u.test(a))) {
+    push({
+      level: 'warn',
+      rule: '著者の自分表記',
+      file: `publications/${p.id}`,
+      title: p.data.title,
+      detail:
+        '著者リストに **自分** の印がありません。誤記か、表記揺れ（英字名など）の可能性があります。',
+      href: url(`/publications/${p.id.replace(/\.md$/u, '')}/`),
+    });
+  }
+}
+
+// 3. 裏付けのリンクがない（読み手が一次情報に辿れない）
+for (const t of talks) {
+  if (!t.data.slides_url && !t.data.video_url && !t.data.url) {
+    push({
+      level: 'info',
+      rule: '一次情報へのリンク',
+      file: `talks/${t.id}`,
+      title: t.data.title,
+      detail: 'スライド・動画・イベントページのいずれもありません。',
+      href: url(`/talks/${t.id.replace(/\.md$/u, '')}/`),
+    });
+  }
+}
+for (const p of pubs) {
+  if (!p.data.doi && !p.data.pdf_url && !p.data.url && !p.data.links?.length) {
+    push({
+      level: 'info',
+      rule: '一次情報へのリンク',
+      file: `publications/${p.id}`,
+      title: p.data.title,
+      detail: 'DOI・PDF・掲載ページのいずれもありません。',
+      href: url(`/publications/${p.id.replace(/\.md$/u, '')}/`),
+    });
+  }
+}
+
+// 4. テーマ未設定（横断ページに出てこない）
+for (const e of [...talks, ...pubs, ...awards, ...posts]) {
+  if (e.data.topics.length === 0) {
+    push({
+      level: 'info',
+      rule: 'テーマ未設定',
+      file: `${e.collection}/${e.id}`,
+      title: 'title' in e.data ? e.data.title : e.id,
+      detail: 'topics が空なので、テーマ別ページに出てきません。',
+    });
+  }
+}
+
+// 5. 作成物の更新が 1 年以上止まっている（リンク切れ・放置の候補）
+for (const w of works) {
+  const d = daysSince(w.data.updated);
+  if (d > 365) {
+    push({
+      level: 'info',
+      rule: '更新の止まった作成物',
+      file: `works/${w.id}`,
+      title: w.data.title,
+      detail: `最終更新から ${Math.floor(d / 30)} か月。まだ動いているか、掲載を続けるかを確認してください。`,
+    });
+  }
+}
+
+// 6. 日報の欠号（自動生成が止まった日）
+const dailyDates = dailies.map((d) => d.data.date).sort();
+const missing: string[] = [];
+if (dailyDates.length > 1) {
+  const first = dailyDates[0];
+  const last = dailyDates[dailyDates.length - 1];
+  if (first && last) {
+    const have = new Set(dailyDates);
+    for (let t = new Date(first); t <= new Date(last); t.setUTCDate(t.getUTCDate() + 1)) {
+      const s = t.toISOString().slice(0, 10);
+      if (!have.has(s)) missing.push(s);
+    }
+  }
+}
+if (missing.length > 0) {
+  push({
+    level: 'warn',
+    rule: '日報の欠号',
+    file: 'privacy-daily/',
+    title: `${missing.length} 日分`,
+    detail: missing.join('、'),
+  });
+}
+const lastDaily = dailyDates[dailyDates.length - 1];
+if (lastDaily && daysSince(lastDaily) > 2) {
+  push({
+    level: 'warn',
+    rule: '日報の欠号',
+    file: 'privacy-daily/',
+    title: '最新号が古い',
+    detail: `最新号は ${lastDaily}（ビルド時点で ${daysSince(lastDaily)} 日前）。定期実行が止まっていないか確認してください。`,
+  });
+}
+
+const rules = [...new Set(findings.map((f) => f.rule))];
+const total =
+  talks.length + pubs.length + works.length + awards.length + posts.length + dailies.length;
+const warnCount = findings.filter((f) => f.level === 'warn').length;
+---
+
+<BaseLayout title="改善案C: 点検表" description="AI 生成コンテンツの点検表（試作）" noindex>
+  <LabBanner label="案C 人が確認するための点検表をビルド時に作る" />
+  <SectionHeader
+    eyebrow="Review"
+    title="コンテンツ点検表"
+    lead="型としては正しいが、人が見ると怪しいものを並べています。ビルドのたびに作り直されるので、直せば消えます。"
+  />
+
+  <dl class="summary">
+    <div><dt>対象</dt><dd>{total}</dd></div>
+    <div class="warn"><dt>要確認</dt><dd>{warnCount}</dd></div>
+    <div><dt>参考</dt><dd>{findings.length - warnCount}</dd></div>
+    <div><dt>ビルド</dt><dd class="date">{now.toISOString().slice(0, 10)}</dd></div>
+  </dl>
+
+  {rules.map((r) => {
+    const fs = findings.filter((f) => f.rule === r);
+    return (
+      <section class="rule">
+        <h2>
+          <span class:list={['lv', fs[0]?.level]}>{fs[0]?.level === 'warn' ? '要確認' : '参考'}</span>
+          {r}<span class="n">{fs.length}</span>
+        </h2>
+        <ul>
+          {fs.map((f) => (
+            <li>
+              <p class="t">{f.href ? <a href={f.href}>{f.title}</a> : f.title}</p>
+              <p class="d">{f.detail}</p>
+              <p class="f"><code>src/content/{f.file}</code></p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  })}
+</BaseLayout>
+
+<style>
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .summary div { border-top: 2px solid var(--c-rule-strong); padding-top: var(--space-2); }
+  .summary .warn { border-top-color: var(--c-accent); }
+  .summary dt { font-size: 0.8rem; color: var(--c-text-muted); }
+  .summary dd {
+    margin: 0; font-size: 1.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .summary dd.date { font-size: 1.1rem; padding-top: 0.6rem; }
+  .rule { margin-top: var(--space-6); }
+  .rule h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: 1.05rem;
+    border-bottom: 1px solid var(--c-rule);
+    padding-bottom: var(--space-2);
+  }
+  .lv {
+    font-size: 0.72rem;
+    border-radius: 999px;
+    padding: 0.05rem 0.55rem;
+    border: 1px solid var(--c-rule-strong);
+    color: var(--c-text-muted);
+  }
+  .lv.warn { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); }
+  .n { margin-inline-start: auto; font-size: 0.85rem; color: var(--c-text-muted); font-weight: 400; }
+  .rule ul { list-style: none; }
+  .rule li { padding-block: var(--space-3); border-bottom: 1px dotted var(--c-rule); }
+  .t { font-weight: 600; font-size: 0.95rem; }
+  .d { font-size: 0.88rem; color: var(--c-text-muted); margin-top: var(--space-1); }
+  .f { font-size: 0.78rem; margin-top: var(--space-1); color: var(--c-text-muted); }
+  @media (max-width: 640px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+</style>

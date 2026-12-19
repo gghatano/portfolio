@@ -6,9 +6,18 @@ interface Props {
   path?: string;
   ogType?: 'website' | 'article';
   ogImage?: string;
+  /** 本番でも検索に載せないページ（改善案の試作ページなど） */
+  noindex?: boolean;
 }
 
-const { title, description, path, ogType = 'website', ogImage } = Astro.props;
+const {
+  title,
+  description,
+  path,
+  ogType = 'website',
+  ogImage,
+  noindex: pageNoindex = false,
+} = Astro.props;
 
 const siteUrl = Astro.site?.toString() ?? 'https://example.github.io/';
 const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
@@ -24,7 +33,7 @@ const og = ogImage ? new URL(`${base}/${ogImage.replace(/^\//, '')}`, siteUrl).t
 const twitterCard = og ? 'summary_large_image' : 'summary';
 
 // テスト環境（GitHub Pages）のビルドでだけ立てる。本番と同じ中身が検索に載らないようにする。
-const noindex = import.meta.env.PUBLIC_SITE_NOINDEX === 'true';
+const noindex = pageNoindex || import.meta.env.PUBLIC_SITE_NOINDEX === 'true';
 ---
 
 <title>{title}</title>

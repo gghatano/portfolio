@@ -22,7 +22,8 @@ export default defineConfig({
     // 日報はブログに統合。各号（/privacy-daily/<date>/）の転送は src/pages/privacy-daily/[slug].astro
     '/privacy-daily/': `${BASE.replace(/\/$/u, '')}/blog/#daily`,
   },
-  integrations: [sitemap()],
+  // /lab/ は改善案の試作置き場。sitemap に載せない（各ページも noindex）。
+  integrations: [sitemap({ filter: (page) => !page.includes('/lab/') })],
   markdown: {
     // ライト/ダーク両対応。色の切替は src/styles/typography.css で行う。
     shikiConfig: {

@@ -25,6 +25,8 @@ venue: コンピュータセキュリティシンポジウム2021論文集
 type: conference
 links:
   - { label: "研究業績ページ", url: "https://gyoseki1.meiji.jp/html/100000904_ja.html" }
+topics: [pwscup, anonymization, healthcare]
+date_precision: year
 ---
 
 PWS Cup 2021 における糖尿病罹患リスク予測ヘルスケアデータを題材とした匿名化コンテストの設計と実施報告。

@@ -18,6 +18,7 @@ venue: コンピュータセキュリティシンポジウム2017論文集
 type: conference
 links:
   - { label: "PWS CUP 2017", url: "https://www.iwsec.org/pws/pwscup/PWSCUP2017.html" }
+topics: [pwscup, reidentification]
 ---
 
 PWS Cup 2017 における長期間履歴データの再識別リスク評価コンテストの報告。

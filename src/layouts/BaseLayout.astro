@@ -12,9 +12,10 @@ interface Props {
   path?: string;
   ogType?: 'website' | 'article';
   ogImage?: string;
+  noindex?: boolean;
 }
 
-const { title, description, path, ogType, ogImage } = Astro.props;
+const { title, description, path, ogType, ogImage, noindex } = Astro.props;
 const siteTitleSuffix = '波多野 卓磨';
 const fullTitle = title === siteTitleSuffix ? title : `${title} | ${siteTitleSuffix}`;
 ---
@@ -33,6 +34,7 @@ const fullTitle = title === siteTitleSuffix ? title : `${title} | ${siteTitleSuf
       path={path}
       ogType={ogType}
       ogImage={ogImage}
+      noindex={noindex}
     />
     <script is:inline>
       // FOUC 回避: 初期テーマを <html data-theme> に同期する
