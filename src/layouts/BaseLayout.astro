@@ -2,6 +2,8 @@
 import '~/styles/tokens.css';
 import '~/styles/reset.css';
 import '~/styles/typography.css';
+import '~/styles/variants.css';
+import StylePreviewBar from '~/components/lab/StylePreviewBar.astro';
 import Meta from '~/components/meta/Meta.astro';
 import SiteFooter from '~/components/nav/SiteFooter.astro';
 import SiteHeader from '~/components/nav/SiteHeader.astro';
@@ -46,6 +48,17 @@ const fullTitle = title === siteTitleSuffix ? title : `${title} | ${siteTitleSuf
           }
         } catch (_) {}
       })();
+      // 見た目の試作（/lab/styles/）。?style=<案> で切り替えて保存、?style=none で解除する。
+      (function () {
+        try {
+          var allowed = ['journal', 'chronicle', 'quiet'];
+          var q = new URLSearchParams(location.search).get('style');
+          if (q === 'none') localStorage.removeItem('pf-style');
+          else if (q && allowed.indexOf(q) >= 0) localStorage.setItem('pf-style', q);
+          var s = localStorage.getItem('pf-style');
+          if (s && allowed.indexOf(s) >= 0) document.documentElement.setAttribute('data-style', s);
+        } catch (_) {}
+      })();
     </script>
     <slot name="head" />
   </head>
@@ -56,6 +69,7 @@ const fullTitle = title === siteTitleSuffix ? title : `${title} | ${siteTitleSuf
       <slot />
     </main>
     <SiteFooter />
+    <StylePreviewBar />
 
     <style>
       main {

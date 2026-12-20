@@ -1,0 +1,444 @@
+/*
+ * 見た目の改善案（試作）。<html data-style="..."> のときだけ効く。
+ * data-style は /lab/styles/ のリンク（?style=...）で付き、localStorage['pf-style'] に残る。
+ * 何も付いていない通常の閲覧では、このファイルは何もしない。
+ *
+ * 各案は要件 6 章（エディトリアル・罫線と余白・アクセント 1 色・入場演出なし）の範囲で、
+ * 「どこで個人らしさを出すか」を変えている。
+ *   journal   … 学術誌。明朝の見出し、節番号、左に見出し・右に本文の非対称組み
+ *   chronicle … 年表。大きな年号を欄外に出し、密度を上げて「量」を見せる
+ *   quiet     … 余白。装飾（バッジ・カード枠）を削り、文字の大きさと余白だけで組む
+ *
+ * コンポーネントの scoped style（.x[data-astro-cid-…] = 詳細度 0,2,0）に勝つよう、
+ * Astro は子孫セレクタの各要素に属性を付ける（.filter[cid] button[cid] = 0,4,1）ので、
+ * :root:is([data-style='…'], #lab-style) と書いて ID 相当の詳細度を持たせる。
+ * #lab-style という要素は存在しないので、実際に効くのは data-style 属性だけ。
+ */
+
+/* ───────────────────────── 案1 journal（学術誌） ───────────────────────── */
+
+:root:is([data-style="journal"], #lab-style) {
+  --c-bg: #f7f4ec;
+  --c-bg-elev: #efeadc;
+  --c-text: #1f1c17;
+  --c-text-muted: #5f5a4f;
+  --c-rule: #d6cfbc;
+  --c-rule-strong: #1f1c17;
+  --c-accent: #2c4a7a;
+  --c-accent-on-bg: #24406c;
+  --c-link: var(--c-accent);
+  --font-heading: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "IPAMincho",
+    "Iowan Old Style", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:is([data-style="journal"], #lab-style):not([data-theme="light"]) {
+    --c-bg: #15171b;
+    --c-bg-elev: #1d2026;
+    --c-text: #e7e3d8;
+    --c-text-muted: #9b978c;
+    --c-rule: #2c3038;
+    --c-rule-strong: #e7e3d8;
+    --c-accent: #8fb0e6;
+    --c-accent-on-bg: #8fb0e6;
+  }
+}
+:root:is([data-style="journal"], #lab-style)[data-theme="dark"] {
+  --c-bg: #15171b;
+  --c-bg-elev: #1d2026;
+  --c-text: #e7e3d8;
+  --c-text-muted: #9b978c;
+  --c-rule: #2c3038;
+  --c-rule-strong: #e7e3d8;
+  --c-accent: #8fb0e6;
+  --c-accent-on-bg: #8fb0e6;
+}
+
+:root:is([data-style="journal"], #lab-style) h1,
+:root:is([data-style="journal"], #lab-style) h2,
+:root:is([data-style="journal"], #lab-style) .brand {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+/* 誌名のような上罫。太線＋細線の二重罫で紙面の天を作る */
+:root:is([data-style="journal"], #lab-style) .site-header {
+  border-top: 3px solid var(--c-rule-strong);
+  border-bottom: 1px solid var(--c-rule-strong);
+  box-shadow: 0 3px 0 -2px var(--c-rule-strong);
+  margin-top: var(--space-4);
+}
+:root:is([data-style="journal"], #lab-style) .brand {
+  font-size: 1.2rem;
+  color: var(--c-text);
+}
+:root:is([data-style="journal"], #lab-style) .brand-en {
+  font-family: var(--font-sans);
+}
+:root:is([data-style="journal"], #lab-style) .primary-nav a[aria-current="page"] {
+  border-bottom-width: 2px;
+}
+:root:is([data-style="journal"], #lab-style) .hero h1 {
+  font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem);
+  letter-spacing: 0.02em;
+}
+:root:is([data-style="journal"], #lab-style) .kana,
+:root:is([data-style="journal"], #lab-style) .eyebrow {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.3em;
+}
+
+/* ホームの各節: 左に「§ 番号＋見出し」、右に中身。わずかな非対称を作る */
+:root:is([data-style="journal"], #lab-style) main {
+  counter-reset: sec;
+}
+:root:is([data-style="journal"], #lab-style) .section {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  column-gap: var(--space-6);
+  border-top: 1px solid var(--c-rule-strong);
+}
+:root:is([data-style="journal"], #lab-style) .section > h2 {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  font-size: 1.25rem;
+  counter-increment: sec;
+}
+:root:is([data-style="journal"], #lab-style) .section > h2::before {
+  content: "§" counter(sec);
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: var(--c-accent);
+  font-family: var(--font-sans);
+  margin-bottom: var(--space-1);
+}
+:root:is([data-style="journal"], #lab-style) .section > :not(h2) {
+  grid-column: 2;
+}
+:root:is([data-style="journal"], #lab-style) .badge {
+  border: none;
+  padding: 0;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+:root:is([data-style="journal"], #lab-style) .year-heading {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  color: var(--c-text);
+}
+:root:is([data-style="journal"], #lab-style) .year-heading::after {
+  background: var(--c-rule-strong);
+}
+:root:is([data-style="journal"], #lab-style) .filter button,
+:root:is([data-style="journal"], #lab-style) .card,
+:root:is([data-style="journal"], #lab-style) .chip {
+  border-radius: 0;
+}
+:root:is([data-style="journal"], #lab-style) .card {
+  border-width: 0 0 0 1px;
+  border-color: var(--c-rule-strong);
+}
+:root:is([data-style="journal"], #lab-style) .card-title {
+  font-family: var(--font-heading);
+}
+@media (max-width: 760px) {
+  :root:is([data-style="journal"], #lab-style) .section {
+    grid-template-columns: 1fr;
+  }
+  :root:is([data-style="journal"], #lab-style) .section > h2,
+  :root:is([data-style="journal"], #lab-style) .section > :not(h2) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* ───────────────────────── 案2 chronicle（年表） ───────────────────────── */
+
+:root:is([data-style="chronicle"], #lab-style) {
+  --c-bg: #f4f3ee;
+  --c-bg-elev: #e9e8e0;
+  --c-text: #191b18;
+  --c-text-muted: #575b53;
+  --c-rule: #d3d4ca;
+  --c-rule-strong: #8d9184;
+  --c-accent: #2f6b4f;
+  --c-accent-on-bg: #255a42;
+  --c-link: var(--c-accent);
+  --fs-base: 16px;
+  --lh-base: 1.7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:is([data-style="chronicle"], #lab-style):not([data-theme="light"]) {
+    --c-bg: #121412;
+    --c-bg-elev: #1a1d1a;
+    --c-text: #e4e6df;
+    --c-text-muted: #959a8f;
+    --c-rule: #2a2e29;
+    --c-rule-strong: #4c5249;
+    --c-accent: #79c19c;
+    --c-accent-on-bg: #79c19c;
+  }
+}
+:root:is([data-style="chronicle"], #lab-style)[data-theme="dark"] {
+  --c-bg: #121412;
+  --c-bg-elev: #1a1d1a;
+  --c-text: #e4e6df;
+  --c-text-muted: #959a8f;
+  --c-rule: #2a2e29;
+  --c-rule-strong: #4c5249;
+  --c-accent: #79c19c;
+  --c-accent-on-bg: #79c19c;
+}
+
+/* ヘッダは上に貼り付け、どこまで読んでもナビに戻れるようにする */
+:root:is([data-style="chronicle"], #lab-style) .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  max-width: none;
+  background: var(--c-bg);
+  padding-block: var(--space-3);
+  align-items: center;
+}
+:root:is([data-style="chronicle"], #lab-style) .brand-en {
+  display: inline;
+  margin-inline-start: var(--space-2);
+}
+:root:is([data-style="chronicle"], #lab-style) .hero {
+  padding-block: var(--space-4);
+}
+:root:is([data-style="chronicle"], #lab-style) .hero h1 {
+  font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.3rem);
+}
+/* 一覧の行を詰めて、1 画面に入る件数を増やす */
+:root:is([data-style="chronicle"], #lab-style) .row {
+  grid-template-columns: 7.5rem 1fr;
+  padding-block: var(--space-3);
+  gap: var(--space-4);
+}
+:root:is([data-style="chronicle"], #lab-style) .meta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+:root:is([data-style="chronicle"], #lab-style) .date {
+  color: var(--c-text);
+  font-weight: 600;
+}
+:root:is([data-style="chronicle"], #lab-style) .badge {
+  border: none;
+  background: var(--c-bg-elev);
+  border-radius: 2px;
+  color: var(--c-text-muted);
+}
+/* 年号を欄外に大きく出す（要件 6.5「年がはみ出す」） */
+:root:is([data-style="chronicle"], #lab-style) .year-group {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  column-gap: var(--space-5);
+  border-top: 2px solid var(--c-text);
+  padding-top: var(--space-3);
+}
+:root:is([data-style="chronicle"], #lab-style) .year-heading {
+  grid-column: 1;
+  font-size: 2.4rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c-text);
+  position: sticky;
+  top: 4.5rem;
+  align-self: start;
+}
+:root:is([data-style="chronicle"], #lab-style) .year-heading::after {
+  display: none;
+}
+:root:is([data-style="chronicle"], #lab-style) .year-group > .rows {
+  grid-column: 2;
+}
+:root:is([data-style="chronicle"], #lab-style) .section {
+  padding-block: var(--space-5);
+  border-top: 2px solid var(--c-text);
+}
+:root:is([data-style="chronicle"], #lab-style) .section h2 {
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  color: var(--c-text-muted);
+}
+:root:is([data-style="chronicle"], #lab-style) .card-grid {
+  gap: 0;
+  border-top: 1px solid var(--c-rule);
+  border-left: 1px solid var(--c-rule);
+}
+:root:is([data-style="chronicle"], #lab-style) .card {
+  border-radius: 0;
+  border-width: 0 1px 1px 0;
+  padding: var(--space-3) var(--space-4);
+}
+:root:is([data-style="chronicle"], #lab-style) .card-summary {
+  font-size: 0.88rem;
+}
+:root:is([data-style="chronicle"], #lab-style) .filter button {
+  min-height: 36px;
+  border-radius: 2px;
+}
+@media (max-width: 720px) {
+  :root:is([data-style="chronicle"], #lab-style) .year-group {
+    grid-template-columns: 1fr;
+  }
+  :root:is([data-style="chronicle"], #lab-style) .year-heading {
+    position: static;
+    font-size: 1.8rem;
+    margin-bottom: var(--space-2);
+  }
+  :root:is([data-style="chronicle"], #lab-style) .year-group > .rows {
+    grid-column: 1;
+  }
+  :root:is([data-style="chronicle"], #lab-style) .brand-en {
+    display: none;
+  }
+}
+
+/* ───────────────────────── 案3 quiet（余白） ───────────────────────── */
+
+:root:is([data-style="quiet"], #lab-style) {
+  --c-bg: #fbfaf7;
+  --c-bg-elev: #f2f0ea;
+  --c-text: #23211d;
+  --c-text-muted: #6d695f;
+  --c-rule: #e4e0d6;
+  --c-rule-strong: #c7c1b2;
+  --c-accent: #8a4b22;
+  --c-accent-on-bg: #7a411c;
+  --c-link: var(--c-text);
+  --fs-base: 18px;
+  --lh-base: 1.9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:is([data-style="quiet"], #lab-style):not([data-theme="light"]) {
+    --c-bg: #161513;
+    --c-bg-elev: #1e1d1a;
+    --c-text: #e9e5dc;
+    --c-text-muted: #9a958a;
+    --c-rule: #2b2925;
+    --c-rule-strong: #47433b;
+    --c-accent: #d59a6c;
+    --c-accent-on-bg: #d59a6c;
+    --c-link: var(--c-text);
+  }
+}
+:root:is([data-style="quiet"], #lab-style)[data-theme="dark"] {
+  --c-bg: #161513;
+  --c-bg-elev: #1e1d1a;
+  --c-text: #e9e5dc;
+  --c-text-muted: #9a958a;
+  --c-rule: #2b2925;
+  --c-rule-strong: #47433b;
+  --c-accent: #d59a6c;
+  --c-accent-on-bg: #d59a6c;
+  --c-link: var(--c-text);
+}
+
+/* リンクは本文色＋控えめな下線。アクセントは hover と現在地だけに使う */
+:root:is([data-style="quiet"], #lab-style) a {
+  text-decoration-color: var(--c-rule-strong);
+}
+:root:is([data-style="quiet"], #lab-style) a:hover {
+  color: var(--c-accent);
+  text-decoration-color: currentColor;
+}
+:root:is([data-style="quiet"], #lab-style) .site-header {
+  border-bottom: none;
+  padding-block: var(--space-6) var(--space-5);
+}
+:root:is([data-style="quiet"], #lab-style) .brand {
+  font-weight: 500;
+  color: var(--c-text);
+}
+:root:is([data-style="quiet"], #lab-style) .primary-nav a[aria-current="page"] {
+  border-bottom-color: transparent;
+  color: var(--c-accent);
+}
+:root:is([data-style="quiet"], #lab-style) .hero {
+  padding-block: var(--space-7) var(--space-8);
+}
+:root:is([data-style="quiet"], #lab-style) .hero h1 {
+  font-weight: 500;
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+:root:is([data-style="quiet"], #lab-style) .tagline {
+  color: var(--c-text-muted);
+}
+:root:is([data-style="quiet"], #lab-style) .section {
+  border-top: none;
+  padding-block: var(--space-7);
+}
+:root:is([data-style="quiet"], #lab-style) .section h2,
+:root:is([data-style="quiet"], #lab-style) .year-heading {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  color: var(--c-text-muted);
+}
+:root:is([data-style="quiet"], #lab-style) .row {
+  border-bottom: none;
+  padding-block: var(--space-4);
+}
+/* バッジは枠を外して日付の後ろの小さな文字にする */
+:root:is([data-style="quiet"], #lab-style) .badge {
+  border: none;
+  padding: 0;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+:root:is([data-style="quiet"], #lab-style) .row-title,
+:root:is([data-style="quiet"], #lab-style) .card-title {
+  font-weight: 500;
+}
+:root:is([data-style="quiet"], #lab-style) .row-title a {
+  color: var(--c-text);
+}
+:root:is([data-style="quiet"], #lab-style) .card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-7);
+}
+:root:is([data-style="quiet"], #lab-style) .card {
+  border: none;
+  padding: 0;
+  background: none;
+}
+:root:is([data-style="quiet"], #lab-style) .card:hover {
+  background: none;
+}
+:root:is([data-style="quiet"], #lab-style) .card-title a {
+  color: var(--c-text);
+}
+:root:is([data-style="quiet"], #lab-style) .filter {
+  border-bottom: none;
+}
+:root:is([data-style="quiet"], #lab-style) .filter button {
+  border-color: transparent;
+}
+:root:is([data-style="quiet"], #lab-style) .filter button[aria-pressed="true"] {
+  background: none;
+  color: var(--c-accent);
+  border-color: var(--c-accent);
+}
+:root:is([data-style="quiet"], #lab-style) .site-footer {
+  border-top: none;
+}
+@media (max-width: 720px) {
+  :root:is([data-style="quiet"], #lab-style) .card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 試作中は画面下に切替バーが出るので、フッタが隠れないよう余白を足す */
+:root[data-style] body {
+  padding-bottom: 3.5rem;
+}

@@ -69,6 +69,10 @@ const proposals = [
       </li>
     ))}
   </ol>
+
+  <p class="styles-link">
+    <a href={url('/lab/styles/')}>見た目の改善案（3 案）を実際のページに掛けて見比べる →</a>
+  </p>
 </BaseLayout>
 
 <style>
@@ -89,5 +93,6 @@ const proposals = [
     padding: 0 0.5rem;
     margin-inline-end: var(--space-2);
   }
+  .styles-link { margin-top: var(--space-7); font-weight: 600; }
   .cmp { margin-top: var(--space-2); font-size: 0.88rem; }
 </style>
