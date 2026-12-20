@@ -21,6 +21,7 @@ links:
   - { label: "論文PDF", url: "https://www.iwsec.org/pws/2018/cup18-paper.pdf" }
   - { label: "CiNii", url: "https://cir.nii.ac.jp/crid/1050855522099947904" }
   - { label: "競技ルール", url: "https://www.iwsec.org/pws/2018/cup18-rule.pdf" }
+topics: [pwscup, anonymization, reidentification]
 ---
 
 PWS Cup 2018 における、履歴データを対象とした匿名加工と再識別コンテストの設計について報告した論文。

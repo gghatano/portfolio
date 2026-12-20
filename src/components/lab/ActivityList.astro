@@ -1,0 +1,68 @@
+---
+import EntryRow from '~/components/lists/EntryRow.astro';
+import ExternalLink from '~/components/lists/ExternalLink.astro';
+import { type Activity, activityKindLabel } from '~/lib/activity';
+import { formatDateWithPrecision, topicInfo } from '~/lib/topics';
+import { url } from '~/lib/url';
+
+// コレクションをまたいだ活動の一覧。種類（発表・論文…）を先頭に小さく出し、トピックを末尾に並べる。
+interface Props {
+  items: Activity[];
+  /** このトピックのページでは自分自身のチップを出さない */
+  hideTopic?: string;
+  showTopics?: boolean;
+}
+const { items, hideTopic, showTopics = true } = Astro.props;
+---
+
+<ul class="rows">
+  {items.map((it) => (
+    <li>
+      <EntryRow date={formatDateWithPrecision(it.date, it.precision)} dateTime={it.date} badge={it.badge}>
+        {activityKindLabel[it.kind] !== it.badge && <p class="kind">{activityKindLabel[it.kind]}</p>}
+        <h3 class="row-title">
+          {it.href ? <a href={it.href}>{it.title}</a> : it.external ? <ExternalLink href={it.external} label={it.title} /> : it.title}
+        </h3>
+        {it.meta && <p class="row-meta">{it.meta}</p>}
+        {showTopics && it.topics.filter((t) => t !== hideTopic).length > 0 && (
+          <p class="topics">
+            {it.topics.filter((t) => t !== hideTopic).map((t) => (
+              <a href={url(`/lab/topics/${t}/`)}>#{topicInfo[t].label}</a>
+            ))}
+          </p>
+        )}
+      </EntryRow>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .rows { list-style: none; }
+  .kind {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--c-accent-on-bg);
+    margin-bottom: var(--space-1);
+  }
+  .row-title { font-size: 1rem; font-weight: 600; line-height: 1.5; }
+  .row-title a { text-decoration: none; }
+  .row-title a:hover { text-decoration: underline; }
+  .row-meta {
+    color: var(--c-text-muted);
+    font-size: 0.92rem;
+    margin-top: var(--space-1);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-2);
+    font-size: 0.82rem;
+  }
+  .topics a { color: var(--c-text-muted); text-decoration: none; }
+  .topics a:hover { color: var(--c-accent); text-decoration: underline; }
+</style>

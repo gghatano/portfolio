@@ -6,6 +6,7 @@ location: 神奈川大学
 type: keynote
 language: ja
 url: https://www.ipsj.or.jp/event/taikai/86/WEB/html/event/C-4.html
+topics: [synthetic]
 ---
 
 データ活用の現場の視点から、プライバシー保護合成データを実用化する上での課題を整理した基調講演。

@@ -6,6 +6,7 @@ location: TKP飯田橋ビジネスセンター
 type: invited
 language: ja
 url: https://www.nssol.nipponsteel.com/future/stories/seminar.html
+topics: [anonymization]
 ---
 
 匿名加工情報の作成プロセスを実際に体験するハンズオンを担当。

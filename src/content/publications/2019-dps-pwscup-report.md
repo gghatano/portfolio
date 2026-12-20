@@ -18,6 +18,8 @@ venue: 研究報告マルチメディア通信と分散処理 (DPS)
 type: conference
 links:
   - { label: "情報処理学会", url: "https://www.ipsj.or.jp/dp/contents/publication/35/S0903-S07.html" }
+topics: [pwscup, anonymization, reidentification]
+date_precision: year
 ---
 
 PWS Cup 2018 の購買履歴データを対象とした一般化加工について、安全性と有用性の評価結果を報告。

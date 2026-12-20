@@ -1,0 +1,90 @@
+---
+import ActivityList from '~/components/lab/ActivityList.astro';
+import LabBanner from '~/components/lab/LabBanner.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import type { Topic } from '~/content/config';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { type ActivityKind, activityKindLabel, getActivities } from '~/lib/activity';
+import { topicInfo } from '~/lib/topics';
+import { url } from '~/lib/url';
+
+export function getStaticPaths() {
+  return (Object.keys(topicInfo) as Topic[]).map((topic) => ({ params: { topic } }));
+}
+
+const topic = Astro.params.topic as Topic;
+const info = topicInfo[topic];
+const items = (await getActivities()).filter((a) => a.topics.includes(topic));
+
+// 一緒に付くことの多いテーマ。テーマ同士の地図になる。
+const co = new Map<Topic, number>();
+for (const a of items) for (const t of a.topics) if (t !== topic) co.set(t, (co.get(t) ?? 0) + 1);
+const related = [...co.entries()].sort((a, b) => b[1] - a[1]);
+
+const kinds: ActivityKind[] = ['awards', 'publications', 'talks', 'blog', 'works'];
+const groups = kinds
+  .map((k) => ({ k, items: items.filter((a) => a.kind === k) }))
+  .filter((g) => g.items.length > 0);
+---
+
+<BaseLayout title={`改善案B: ${info.label}`} description={info.lead} noindex>
+  <LabBanner label="案B テーマ別ページ" current={{ href: '/achievements/', label: '実績' }} />
+  <p class="crumb"><a href={url('/lab/topics/')}>テーマ</a> /</p>
+  <SectionHeader eyebrow="Topic" title={info.label} lead={info.lead} />
+
+  {related.length > 0 && (
+    <p class="related">
+      <span>関連するテーマ:</span>
+      {related.map(([t, n]) => <a href={url(`/lab/topics/${t}/`)}>{topicInfo[t].label}<small>（{n}）</small></a>)}
+    </p>
+  )}
+
+  <nav class="jump" aria-label="種類へ移動">
+    {groups.map((g) => <a href={`#${g.k}`}>{activityKindLabel[g.k]} {g.items.length}</a>)}
+  </nav>
+
+  {groups.map((g) => (
+    <section class="group" id={g.k}>
+      <h2>{activityKindLabel[g.k]}</h2>
+      <ActivityList items={g.items} hideTopic={topic} />
+    </section>
+  ))}
+</BaseLayout>
+
+<style>
+  .crumb { font-size: var(--fs-small); color: var(--c-text-muted); margin-bottom: var(--space-2); }
+  .related {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: 0.9rem;
+    color: var(--c-text-muted);
+    margin-top: calc(-1 * var(--space-5));
+    margin-bottom: var(--space-5);
+  }
+  .related small { color: var(--c-text-muted); }
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--c-rule);
+  }
+  .jump a {
+    font-size: 0.85rem;
+    border: 1px solid var(--c-rule);
+    border-radius: 999px;
+    padding: 0.1rem 0.75rem;
+    text-decoration: none;
+    color: var(--c-text);
+  }
+  .jump a:hover { border-color: var(--c-accent); }
+  .group { padding-top: var(--space-6); }
+  .group h2 {
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    color: var(--c-text-muted);
+    border-bottom: 1px solid var(--c-rule);
+    padding-bottom: var(--space-2);
+  }
+</style>

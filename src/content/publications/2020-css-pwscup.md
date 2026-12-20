@@ -23,6 +23,7 @@ venue: コンピュータセキュリティシンポジウム2020論文集
 type: conference
 links:
   - { label: "PWS CUP", url: "https://www.iwsec.org/pws/" }
+topics: [pwscup, reidentification]
 ---
 
 PWS Cup 2020 (AMIC: Anonymity against Membership Inference Contest) の設計と実施報告。

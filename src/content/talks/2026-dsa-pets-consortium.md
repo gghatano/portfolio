@@ -6,6 +6,7 @@ location: オンライン
 type: oral
 language: ja
 url: https://data-society-alliance.org/lecture-event/15991/
+topics: [synthetic, policy]
 ---
 
 PETs社会実装促進コンソーシアムにおける合成データ分科会の活動報告。

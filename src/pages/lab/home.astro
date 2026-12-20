@@ -1,0 +1,215 @@
+---
+import { getEntry } from 'astro:content';
+import ActivityList from '~/components/lab/ActivityList.astro';
+import LabBanner from '~/components/lab/LabBanner.astro';
+import ExternalLink from '~/components/lists/ExternalLink.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { getActivities } from '~/lib/activity';
+import { researchTopics, topicInfo } from '~/lib/topics';
+import { url } from '~/lib/url';
+
+// 案A: ホームを「1 件ずつのプレビュー × 4」から「何者か → 何をしているか → 最近何をしたか」の 3 段に組み替える。
+// 数字・テーマ・活動はすべてコンテンツから集計するので、AI がファイルを足すだけで勝手に育つ。
+const profileEntry = await getEntry('profile', 'main');
+if (!profileEntry) throw new Error('profile/main.json が見つかりません');
+const profile = profileEntry.data;
+const lede = profile.bio_md.split(/\n\n+/u)[0] ?? '';
+
+const all = await getActivities();
+// 作成物は研究テーマに掛かるものだけ（スポーツ分析などの趣味は「最近の活動」に出さない）
+const research = all.filter(
+  (a) => a.kind !== 'works' || a.topics.some((t) => researchTopics.includes(t)),
+);
+const recent = research.slice(0, 6);
+
+const count = (k: string) => all.filter((a) => a.kind === k).length;
+// 実績（作成物以外）の最古の年。経歴の開始年は学歴を含むので使わない。
+const firstYear = all
+  .filter((a) => a.kind !== 'works')
+  .map((a) => a.date.slice(0, 4))
+  .sort()[0];
+const awards = all.filter((a) => a.kind === 'awards');
+
+const stats = [
+  { n: count('talks'), label: '発表', href: '/achievements/#talks' },
+  { n: count('publications'), label: '論文・寄稿', href: '/achievements/#publications' },
+  { n: count('awards'), label: '受賞', href: '/achievements/#awards' },
+  { n: count('works'), label: '作成物', href: '/works/' },
+];
+
+const themes = researchTopics.map((t) => {
+  const items = all.filter((a) => a.topics.includes(t));
+  const latest = items.find((a) => a.kind !== 'works') ?? items[0];
+  const since = items.map((a) => a.date.slice(0, 4)).sort()[0];
+  return { t, info: topicInfo[t], n: items.length, latest, since };
+});
+---
+
+<BaseLayout title="改善案A: ホーム" description="ホームの再構成案（試作）" noindex>
+  <LabBanner label="案A ホームを「名刺の 1 画面」に組み替える" current={{ href: '/', label: 'ホーム' }} />
+
+  <section class="hero">
+    <div class="hero-main">
+      <p class="kana">Hatano Takuma</p>
+      <h1>{profile.name_ja}</h1>
+      <p class="tagline">{profile.tagline}</p>
+      {lede && <p class="lede">{lede}</p>}
+      <ul class="hero-links">
+        {profile.links.map((l) => <li><ExternalLink href={l.url}>{l.label}</ExternalLink></li>)}
+      </ul>
+    </div>
+
+    <aside class="hero-side" aria-label="実績のまとめ">
+      <dl class="stats">
+        {stats.map((s) => (
+          <a href={url(s.href)} class="stat">
+            <dt>{s.label}</dt>
+            <dd>{s.n}</dd>
+          </a>
+        ))}
+      </dl>
+      {firstYear && <p class="since">{firstYear} 年からの記録</p>}
+      {awards.length > 0 && (
+        <ul class="awards">
+          {awards.map((a) => (
+            <li><span class="medal" aria-hidden="true">◆</span>{a.title}<span class="yr">{a.date.slice(0, 4)}</span></li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  </section>
+
+  <section class="section" aria-labelledby="themes">
+    <h2 id="themes">取り組んでいるテーマ</h2>
+    <ul class="themes">
+      {themes.map(({ t, info, n, latest, since }) => (
+        <li>
+          <a class="theme" href={url(`/lab/topics/${t}/`)}>
+            <span class="theme-head">
+              <span class="theme-name">{info.label}</span>
+              <span class="theme-n">{n} 件 · {since}〜</span>
+            </span>
+            <span class="theme-lead">{info.lead}</span>
+            {latest && <span class="theme-latest">最新: {latest.title}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="recent">
+    <h2 id="recent">最近の活動</h2>
+    <ActivityList items={recent} />
+    <p class="more">
+      <a href={url('/achievements/')}>実績をすべて見る →</a>
+      <a href={url('/works/')}>作成物をすべて見る →</a>
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: var(--space-7);
+    padding-block: var(--space-3) var(--space-7);
+    align-items: start;
+  }
+  .kana {
+    color: var(--c-text-muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-2);
+  }
+  h1 { font-size: clamp(1.85rem, 1.4rem + 1.6vw, 2.6rem); line-height: 1.2; font-weight: 600; }
+  .tagline { margin-top: var(--space-2); font-size: 1.05rem; }
+  .lede { margin-top: var(--space-4); max-width: var(--measure-prose); color: var(--c-text-muted); }
+  .hero-links {
+    list-style: none;
+    margin-top: var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    font-size: 0.92rem;
+  }
+
+  .hero-side {
+    border-inline-start: 2px solid var(--c-accent);
+    padding-inline-start: var(--space-5);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4) var(--space-5);
+  }
+  .stat {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .stat dd {
+    margin: 0;
+    font-size: 2.2rem;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-serif);
+  }
+  .stat dt { font-size: 0.82rem; color: var(--c-text-muted); margin-top: var(--space-1); }
+  .stat:hover dd { color: var(--c-accent); }
+  .since { margin-top: var(--space-5); font-size: 0.85rem; color: var(--c-text-muted); }
+  .awards { list-style: none; margin-top: var(--space-4); font-size: 0.9rem; display: grid; gap: var(--space-2); }
+  .medal { color: var(--c-accent); margin-inline-end: var(--space-2); font-size: 0.7rem; }
+  .yr { color: var(--c-text-muted); margin-inline-start: var(--space-2); font-size: 0.8rem; }
+
+  .section { padding-block: var(--space-6); border-top: 1px solid var(--c-rule); }
+  .section h2 { font-size: 1.15rem; margin-bottom: var(--space-5); letter-spacing: 0.02em; }
+
+  .themes {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-4);
+  }
+  .theme {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--c-rule);
+    border-radius: 6px;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--duration-quick) var(--easing-quick);
+  }
+  .theme:hover { border-color: var(--c-accent); }
+  .theme-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+  .theme-name { font-weight: 600; color: var(--c-accent-on-bg); }
+  .theme-n { font-size: 0.8rem; color: var(--c-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .theme-lead { font-size: 0.9rem; line-height: 1.7; }
+  .theme-latest {
+    margin-top: auto;
+    padding-top: var(--space-2);
+    font-size: 0.8rem;
+    color: var(--c-text-muted);
+    border-top: 1px dotted var(--c-rule);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .more { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-5); font-size: 0.92rem; }
+
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: 1fr 1fr !important; }
+  }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: var(--space-5); }
+    .stats { grid-template-columns: repeat(4, 1fr); }
+    .stat dd { font-size: 1.7rem; }
+  }
+</style>

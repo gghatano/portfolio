@@ -1,0 +1,108 @@
+---
+import LabBanner from '~/components/lab/LabBanner.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import type { Topic } from '~/content/config';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { type ActivityKind, activityKindLabel, getActivities } from '~/lib/activity';
+import { topicInfo } from '~/lib/topics';
+import { url } from '~/lib/url';
+
+const all = await getActivities();
+const kinds: ActivityKind[] = ['talks', 'publications', 'awards', 'works', 'blog'];
+const topics = (Object.keys(topicInfo) as Topic[]).map((t) => {
+  const items = all.filter((a) => a.topics.includes(t));
+  const years = items.map((a) => Number(a.date.slice(0, 4)));
+  return {
+    t,
+    items,
+    byKind: kinds
+      .map((k) => ({ k, n: items.filter((a) => a.kind === k).length }))
+      .filter((x) => x.n > 0),
+    min: Math.min(...years),
+    max: Math.max(...years),
+  };
+});
+const yMin = Math.min(...topics.map((t) => t.min));
+const yMax = Math.max(...topics.map((t) => t.max));
+const span = yMax - yMin + 1;
+const untagged = all.filter((a) => a.topics.length === 0 && a.kind !== 'works').length;
+---
+
+<BaseLayout title="改善案B: テーマ別" description="テーマ横断ページの試作" noindex>
+  <LabBanner label="案B 種類別ではなくテーマ別に辿れるようにする" current={{ href: '/achievements/', label: '実績' }} />
+  <SectionHeader
+    eyebrow="Topics"
+    title="テーマ"
+    lead="発表・論文・受賞・作成物・記事を、同じテーマごとに束ねています。帯は各テーマに記録がある年の幅です。"
+  />
+
+  <ul class="topic-list">
+    {topics.map(({ t, items, byKind, min, max }) => (
+      <li>
+        <a class="topic" href={url(`/lab/topics/${t}/`)}>
+          <span class="name">{topicInfo[t].label}</span>
+          <span class="span" aria-hidden="true">
+            <span class="bar" style={`left:${((min - yMin) / span) * 100}%;width:${((max - min + 1) / span) * 100}%`} />
+            {items.map((a) => (
+              <span class="dot" data-kind={a.kind} style={`left:${((Number(a.date.slice(0, 4)) - yMin + 0.5) / span) * 100}%`} />
+            ))}
+          </span>
+          <span class="counts">{byKind.map(({ k, n }) => `${activityKindLabel[k]} ${n}`).join(' · ')}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="axis" aria-hidden="true"><span /><span class="ends"><span>{yMin}</span><span>{yMax}</span></span><span /></p>
+  {untagged > 0 && <p class="note">テーマ未設定の実績が {untagged} 件あります。</p>}
+</BaseLayout>
+
+<style>
+  .topic-list { list-style: none; border-top: 1px solid var(--c-rule); }
+  .topic {
+    display: grid;
+    grid-template-columns: 11rem 1fr 16rem;
+    gap: var(--space-5);
+    align-items: center;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--c-rule);
+    text-decoration: none;
+    color: inherit;
+  }
+  .topic:hover .name { color: var(--c-accent); text-decoration: underline; }
+  .name { font-weight: 600; }
+  .span { position: relative; height: 1.25rem; }
+  .bar {
+    position: absolute;
+    top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    background: var(--c-rule-strong);
+  }
+  .dot {
+    position: absolute;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--c-accent);
+    opacity: 0.55;
+  }
+  .dot[data-kind='works'] { background: var(--c-text-muted); opacity: 0.4; }
+  .counts { font-size: 0.82rem; color: var(--c-text-muted); text-align: end; }
+  .axis {
+    display: grid;
+    grid-template-columns: 11rem 1fr 16rem;
+    gap: var(--space-5);
+    font-size: 0.78rem;
+    color: var(--c-text-muted);
+    margin-top: var(--space-2);
+  }
+  .ends { display: flex; justify-content: space-between; }
+  .note { margin-top: var(--space-5); font-size: var(--fs-small); color: var(--c-text-muted); }
+  @media (max-width: 760px) {
+    .topic, .axis { grid-template-columns: 1fr; gap: var(--space-2); }
+    .counts { text-align: start; }
+    .axis { display: none; }
+  }
+</style>

@@ -9,6 +9,10 @@
       "label": "プレスリリース",
       "url": "https://www.nssol.nipponsteel.com/press/2026/20261130_110000.html"
     },
-    { "label": "PWS Cup 2026", "url": "https://www.iwsec.org/pws/2026/cup26.html" }
-  ]
+    {
+      "label": "PWS Cup 2026",
+      "url": "https://www.iwsec.org/pws/2026/cup26.html"
+    }
+  ],
+  "topics": ["pwscup", "synthetic", "reidentification"]
 }

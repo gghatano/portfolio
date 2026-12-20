@@ -27,6 +27,8 @@ links:
   - { label: "arXiv", url: "https://arxiv.org/abs/2107.10407" }
   - { label: "DBLP", url: "https://dblp.org/rec/journals/popets/MurakamiAHHIK23" }
   - { label: "YouTube Presentation", url: "https://www.youtube.com/watch?v=tqCHJIe-4H8" }
+topics: [pwscup, anonymization]
+date_precision: year
 ---
 
 位置情報トレース匿名化コンテストの設計に関する論文。PWS Cup 2019 を題材に、コンテスト形式での匿名化技術評価の枠組みを提案。

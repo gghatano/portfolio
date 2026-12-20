@@ -1,0 +1,47 @@
+---
+import { url } from '~/lib/url';
+
+// 改善案の試作ページであることを示す帯。現行ページへのリンクを並べ、見比べられるようにする。
+interface Props {
+  label: string;
+  current?: { href: string; label: string };
+}
+const { label, current } = Astro.props;
+---
+
+<aside class="lab-banner" aria-label="試作ページの案内">
+  <span class="tag">改善案</span>
+  <span>{label}</span>
+  <span class="links">
+    {current && <a href={url(current.href)}>現行: {current.label}</a>}
+    <a href={url('/lab/')}>改善案の一覧</a>
+  </span>
+</aside>
+
+<style>
+  .lab-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-6);
+    border: 1px dashed var(--c-rule-strong);
+    border-radius: 6px;
+    font-size: var(--fs-small);
+    color: var(--c-text-muted);
+  }
+  .tag {
+    color: var(--c-bg);
+    background: var(--c-accent);
+    border-radius: 999px;
+    padding: 0.05rem 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .links {
+    margin-inline-start: auto;
+    display: flex;
+    gap: var(--space-4);
+  }
+</style>
