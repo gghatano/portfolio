@@ -1,0 +1,52 @@
+---
+import LabBanner from '~/components/lab/LabBanner.astro';
+import SectionHeader from '~/components/lists/SectionHeader.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { styleVariants } from '~/lib/style-variants';
+import { url } from '~/lib/url';
+
+// 見た目の改善案の入口。リンクに ?style= を付けて開くと、その案がサイト全体に掛かる。
+// 選んだ案はブラウザに保存されるので、そのまま他のページへ移っても同じ見た目で見比べられる。
+const pages = [
+  { href: '/', label: 'ホーム' },
+  { href: '/works/', label: '作成物' },
+  { href: '/achievements/', label: '実績' },
+  { href: '/blog/', label: 'ブログ' },
+  { href: '/blog/2026-appi2017-lean/', label: '記事' },
+];
+---
+
+<BaseLayout title="見た目の改善案" description="見た目の改善案（試作）" noindex>
+  <LabBanner label="見た目の改善案を、実際のページに掛けて見比べる" />
+  <SectionHeader
+    eyebrow="Styles"
+    title="見た目の改善案"
+    lead="3 つの案を、現行のページにそのまま掛けられるようにしています。リンクを開くと案がブラウザに保存され、画面下のバーでいつでも切り替え・解除できます。"
+  />
+
+  <ol class="variants">
+    {styleVariants.map((v, i) => (
+      <li>
+        <p class="no">案{i + 1}</p>
+        <h2>{v.name}</h2>
+        <p class="summary">{v.summary}</p>
+        <p class="why">{v.why}</p>
+        <p class="go">
+          {pages.map((p) => <a href={`${url(p.href)}?style=${v.key}`}>{p.label}</a>)}
+        </p>
+      </li>
+    ))}
+  </ol>
+  <p class="reset"><a href={`${url('/')}?style=none`}>試作を解除して現行に戻す</a></p>
+</BaseLayout>
+
+<style>
+  .variants { list-style: none; display: grid; gap: var(--space-6); }
+  .variants > li { border-top: 1px solid var(--c-rule); padding-top: var(--space-5); max-width: 48rem; }
+  .no { font-size: 0.8rem; letter-spacing: 0.15em; color: var(--c-accent-on-bg); font-weight: 600; }
+  h2 { font-size: 1.3rem; margin-top: var(--space-1); }
+  .summary { margin-top: var(--space-2); }
+  .why { margin-top: var(--space-2); color: var(--c-text-muted); font-size: 0.92rem; }
+  .go { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: 0.92rem; }
+  .reset { margin-top: var(--space-7); font-size: 0.9rem; }
+</style>
